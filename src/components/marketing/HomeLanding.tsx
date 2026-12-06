@@ -14,6 +14,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { StageRenderer } from "@/components/studio/StageRenderer";
+import { PremotioHeroSection } from "@/components/marketing/PremotioHeroSection";
 import { PricingSection } from "@/components/marketing/PricingSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { SAMPLE_PROJECTS, type ProjectSpec } from "@/lib/project-spec";
@@ -234,100 +235,111 @@ export function HomeLanding() {
   };
 
   return (
-    <div className="heaven-hero-glow">
-      {/* 1. CLEAN ONE-PROMPT HERO */}
-      <section className="mx-auto max-w-5xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
-        <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>AI Video Editor & Motion Graphics · 90+ Languages Auto</span>
-        </div>
+    <div>
+      {/* 1. PREMOTIO-STYLE ORBITAL MOTION HERO */}
+      <PremotioHeroSection
+        onUploadFile={(file) =>
+          handleVideoFileToStudio(file, heroPrompt, heroPills)
+        }
+      />
 
-        <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
-          One prompt.{" "}
-          <span className="bg-gradient-to-r from-violet-400 to-purple-300 bg-clip-text text-transparent">
-            A fully edited video.
-          </span>
-        </h1>
-
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">
-          Drop your raw clip, describe the edit you want, and let HeavenClip
-          add captions, hooks, motion graphics, and AI visuals automatically.
-        </p>
-
-        {/* Interactive Prompt Composer Box */}
-        <form
-          onSubmit={handleStartFromHero}
-          className="mx-auto mt-8 max-w-2xl rounded-3xl border border-white/12 bg-[#121216] p-3 text-left shadow-[0_24px_80px_-20px_rgba(139,92,246,0.28)]"
+      <div className="heaven-hero-glow">
+        {/* 1B. ONE-PROMPT AI COMPOSER & CAPABILITY PILLS */}
+        <section
+          id="one-prompt-studio"
+          className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24"
         >
-          <textarea
-            rows={2}
-            value={heroPrompt}
-            onChange={(e) => setHeroPrompt(e.target.value)}
-            placeholder="Turn my video into a polished vertical Reel..."
-            className="w-full resize-none rounded-2xl bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none sm:text-base"
-          />
+          <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3.5 py-1 text-xs font-medium text-violet-300">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>AI Video Editor & Motion Graphics · 90+ Languages Auto</span>
+          </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
-                <Wand2 className="h-3 w-3" />
-                Auto
-              </span>
+          <h2 className="mx-auto mt-6 max-w-3xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
+            One prompt.{" "}
+            <span className="bg-gradient-to-r from-violet-400 to-purple-300 bg-clip-text text-transparent">
+              A fully edited video.
+            </span>
+          </h2>
 
-              <input
-                ref={heroFileRef}
-                type="file"
-                accept="video/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleVideoFileToStudio(f, heroPrompt, heroPills);
-                }}
-              />
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+            Drop your raw clip, describe the edit you want, and let HeavenClip
+            add captions, hooks, motion graphics, and AI visuals automatically.
+          </p>
+
+          {/* Interactive Prompt Composer Box */}
+          <form
+            onSubmit={handleStartFromHero}
+            className="mx-auto mt-8 max-w-2xl rounded-3xl border border-white/12 bg-[#121216] p-3 text-left shadow-[0_24px_80px_-20px_rgba(139,92,246,0.28)]"
+          >
+            <textarea
+              rows={2}
+              value={heroPrompt}
+              onChange={(e) => setHeroPrompt(e.target.value)}
+              placeholder="Turn my video into a polished vertical Reel..."
+              className="w-full resize-none rounded-2xl bg-transparent px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none sm:text-base"
+            />
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
+                  <Wand2 className="h-3 w-3" />
+                  Auto
+                </span>
+
+                <input
+                  ref={heroFileRef}
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleVideoFileToStudio(f, heroPrompt, heroPills);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => heroFileRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Upload video</span>
+                </button>
+              </div>
+
               <button
-                type="button"
-                onClick={() => heroFileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                type="submit"
+                disabled={startingHero}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200 disabled:opacity-60"
               >
-                <Upload className="h-3.5 w-3.5" />
-                <span>Upload video</span>
+                <span>{startingHero ? "Preparing…" : "Start editing"}</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
+          </form>
 
-            <button
-              type="submit"
-              disabled={startingHero}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200 disabled:opacity-60"
-            >
-              <span>{startingHero ? "Preparing…" : "Start editing"}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+          {/* Capability Pills from heavenclip.com */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {HERO_CAPABILITIES.map((cap) => {
+              const active = heroPills.includes(cap);
+              return (
+                <button
+                  key={cap}
+                  type="button"
+                  onClick={() => toggleHeroPill(cap)}
+                  className={cn(
+                    "rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
+                    active
+                      ? "border-violet-500/50 bg-violet-500/15 text-violet-200"
+                      : "border-white/10 bg-[#121216] text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {active ? "✓ " : ""}
+                  {cap}
+                </button>
+              );
+            })}
           </div>
-        </form>
-
-        {/* Capability Pills from heavenclip.com */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {HERO_CAPABILITIES.map((cap) => {
-            const active = heroPills.includes(cap);
-            return (
-              <button
-                key={cap}
-                type="button"
-                onClick={() => toggleHeroPill(cap)}
-                className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
-                  active
-                    ? "border-violet-500/50 bg-violet-500/15 text-violet-200"
-                    : "border-white/10 bg-[#121216] text-zinc-400 hover:text-white"
-                )}
-              >
-                {active ? "✓ " : ""}
-                {cap}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        </section>
 
       {/* 2. FEATURED CREATOR OUTPUTS ("Edited with HeavenClip") */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -794,6 +806,7 @@ export function HomeLanding() {
 
       {/* 7. FAQ */}
       <FaqSection />
+      </div>
     </div>
   );
 }
