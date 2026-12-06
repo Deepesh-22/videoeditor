@@ -5,90 +5,49 @@ import { cn } from "@/lib/utils";
 
 interface HeavenClipMarkProps {
   size?: number;
+  inverted?: boolean;
   monochrome?: boolean;
   className?: string;
 }
 
 /**
- * HeavenClip Brand Emblem:
- * - Default: Violet-gradient squircle with clean play + motion spark geometry.
- * - Monochrome (Premotio Hero / Light Pill Nav): Sleek #111111 squircle with fanned motion cards & play cut.
+ * Symmetrical fanned motion-frames squircle mark.
+ * - `inverted=true`: Pure white squircle with carbon black fanned cinema blades (Monumental Footer / Dark Nav).
+ * - `inverted=false` (or `monochrome=true`): Carbon black squircle with crisp white fanned cinema blades (Light Pill Nav / Loader).
  */
 export function HeavenClipMark({
   size = 28,
-  monochrome = false,
+  inverted = false,
   className,
 }: HeavenClipMarkProps) {
-  if (monochrome) {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 40 40"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className={cn("shrink-0 select-none", className)}
-        aria-hidden="true"
-      >
-        <rect width="40" height="40" rx="10" fill="#111111" />
-        {/* Fanned motion frames inspired by Premotio's kinetic deck emblem + play core */}
-        <rect
-          x="8.5"
-          y="13"
-          width="8.5"
-          height="14"
-          rx="1.8"
-          transform="rotate(-12 8.5 13)"
-          fill="#FFFFFF"
-          fillOpacity="0.62"
-        />
-        <rect
-          x="23"
-          y="11.2"
-          width="8.5"
-          height="14"
-          rx="1.8"
-          transform="rotate(12 23 11.2)"
-          fill="#FFFFFF"
-          fillOpacity="0.62"
-        />
-        <rect x="14.5" y="11.5" width="11" height="17" rx="2.2" fill="#FFFFFF" />
-        <path d="M18.4 16.8L23.2 20L18.4 23.2V16.8Z" fill="#111111" />
-      </svg>
-    );
-  }
+  const bg = inverted ? "#FFFFFF" : "#0D0D0F";
+  const fgPrimary = inverted ? "#0D0D0F" : "#FFFFFF";
+  const fgSecondary = inverted ? "#52525B" : "#A1A1AA";
+  const fgTertiary = inverted ? "#A1A1AA" : "#52525B";
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0 select-none", className)}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient
-          id="hcGrad"
-          x1="0"
-          y1="0"
-          x2="40"
-          y2="40"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#A855F7" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="11" fill="url(#hcGrad)" />
-      {/* Play frame */}
-      <path
-        d="M15.5 12.8C15.5 11.75 16.65 11.1 17.55 11.65L28.2 18.2C29.05 18.72 29.05 19.98 28.2 20.5L17.55 27.05C16.65 27.6 15.5 26.95 15.5 25.9V12.8Z"
-        fill="#FFFFFF"
-      />
-      {/* Motion spark accent */}
-      <circle cx="11.8" cy="27.8" r="2.2" fill="#E9D5FF" />
+      <rect width="64" height="64" rx="16" fill={bg} />
+      {/* Back fan blades */}
+      <path d="M15 21L26 18V41L17 44L15 21Z" fill={fgTertiary} />
+      <path d="M49 21L38 18V41L47 44L49 21Z" fill={fgTertiary} />
+      {/* Mid fan blades */}
+      <path d="M12 24L24 21.5V44.5L14 47L12 24Z" fill={fgSecondary} />
+      <path d="M52 24L40 21.5V44.5L50 47L52 24Z" fill={fgSecondary} />
+      {/* Front hero motion cards */}
+      <path d="M10 27.5L22.5 24.5V47.5L12 50L10 27.5Z" fill={fgPrimary} />
+      <path d="M54 27.5L41.5 24.5V47.5L52 50L54 27.5Z" fill={fgPrimary} />
+      {/* Inner perspective portal blades */}
+      <path d="M25.5 25L30.2 28.5V45L25.5 49V25Z" fill={fgPrimary} />
+      <path d="M38.5 25L33.8 28.5V45L38.5 49V25Z" fill={fgPrimary} />
     </svg>
   );
 }
@@ -105,18 +64,15 @@ export function HeavenClipLogo({
   const isLight = variant === "light";
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <HeavenClipMark size={size} monochrome={isLight} />
+      <HeavenClipMark size={size} inverted={!isLight} />
       <span
         className={cn(
-          "text-[18px] font-semibold tracking-[-0.035em]",
+          "text-[18px] font-bold tracking-[-0.04em]",
           isLight ? "text-[#111111]" : "text-[#FAFAFA]",
           textClassName
         )}
       >
-        Heaven
-        <span className={isLight ? "text-[#111111]" : "text-[#A855F7]"}>
-          clip
-        </span>
+        heavenclip
       </span>
     </span>
   );
