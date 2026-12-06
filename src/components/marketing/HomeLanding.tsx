@@ -7,14 +7,13 @@ import {
   ArrowRight,
   Check,
   Globe,
-  Pause,
-  Play,
   Sparkles,
   Upload,
   Wand2,
 } from "lucide-react";
 import { StageRenderer } from "@/components/studio/StageRenderer";
 import { PremotioHeroSection } from "@/components/marketing/PremotioHeroSection";
+import { ScrollableReelsShowcase } from "@/components/marketing/ScrollableReelsShowcase";
 import { PricingSection } from "@/components/marketing/PricingSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { SAMPLE_PROJECTS, type ProjectSpec } from "@/lib/project-spec";
@@ -49,8 +48,7 @@ export function HomeLanding() {
   ]);
   const [startingHero, setStartingHero] = useState(false);
 
-  // Featured Creator Reels state
-  const [pauseReels, setPauseReels] = useState(false);
+  // Before / After playback timer
   const [reelTime, setReelTime] = useState(1.2);
 
   // Before / After Interactive Showcase state
@@ -76,12 +74,11 @@ export function HomeLanding() {
   const stepFileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (pauseReels) return;
     const id = window.setInterval(() => {
       setReelTime((t) => (t + 0.18 >= 16 ? 0.3 : t + 0.18));
     }, 150);
     return () => window.clearInterval(id);
-  }, [pauseReels]);
+  }, []);
 
   const handleVideoFileToStudio = async (
     file: File,
@@ -264,71 +261,10 @@ export function HomeLanding() {
         isSubmitting={startingHero}
       />
 
-      <div className="heaven-hero-glow pt-8">
-      {/* 2. FEATURED CREATOR OUTPUTS ("Edited with HeavenClip") */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
-              Video Edited by HeavenClip
-            </p>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
-              Edited with HeavenClip
-            </h2>
-            <p className="mt-1.5 text-sm text-zinc-400">
-              Watch raw clips become polished short-form videos. Top creators.
-              Real results. Click any reel to customize in the editor.
-            </p>
-          </div>
+      {/* 2. 3D CURVED SCROLLABLE REELS SHOWCASE ("Edited with HeavenClip") */}
+      <ScrollableReelsShowcase />
 
-          <button
-            type="button"
-            onClick={() => setPauseReels((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#121216] px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
-          >
-            {pauseReels ? (
-              <>
-                <Play className="h-3.5 w-3.5 fill-current text-violet-400" />
-                <span>Resume reels</span>
-              </>
-            ) : (
-              <>
-                <Pause className="h-3.5 w-3.5 text-violet-400" />
-                <span>Pause reels to inspect</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {SAMPLE_PROJECTS.map((proj, idx) => (
-            <button
-              key={proj.id}
-              type="button"
-              onClick={() => {
-                setActiveProject(proj, true);
-                router.push("/editor");
-              }}
-              className="group flex flex-col rounded-3xl border border-white/10 bg-[#121216] p-2.5 text-left transition hover:border-violet-500/50 hover:bg-[#17171D]"
-            >
-              <StageRenderer
-                spec={proj}
-                currentTimeSec={(reelTime + idx * 2.1) % proj.durationSec}
-                compact
-              />
-              <div className="mt-2.5 flex items-center justify-between px-1 pb-0.5">
-                <span className="truncate text-xs font-semibold text-white group-hover:text-violet-300">
-                  {proj.creatorName}
-                </span>
-                <span className="font-mono text-[11px] text-zinc-400">
-                  {proj.displayDuration || `0:${proj.durationSec}`}
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
+      <div className="heaven-hero-glow pt-4">
       {/* 3. LAUNCH VIDEO CROSS-SELL BANNER */}
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="rounded-3xl border border-violet-500/25 bg-gradient-to-r from-[#161326] via-[#121218] to-[#121216] p-6 sm:p-10">

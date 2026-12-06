@@ -247,15 +247,40 @@ export function StageRenderer({
               background: `radial-gradient(120% 90% at 50% 18%, ${theme.bgSecondary} 0%, ${theme.bgPrimary} 76%)`,
             }}
           >
-            <div
-              className="pointer-events-none absolute left-1/2 top-1/3 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl"
-              style={{
-                backgroundColor: theme.accent,
-                transform: `translate(-50%, -50%) scale(${
-                  1 + Math.sin(currentTimeSec * 3) * 0.1
-                })`,
-              }}
-            />
+            {spec.sourceMedia.posterUrl ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={spec.sourceMedia.posterUrl}
+                  alt={spec.creatorName}
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-300"
+                  style={{
+                    transform: `scale(${(
+                      1.02 +
+                      Math.sin(currentTimeSec * 1.4) * 0.015
+                    ).toFixed(3)})`,
+                  }}
+                />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.04) 35%, rgba(0,0,0,0.08) 62%, rgba(0,0,0,0.68) 100%)",
+                  }}
+                />
+              </>
+            ) : (
+              <div
+                className="pointer-events-none absolute left-1/2 top-1/3 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl"
+                style={{
+                  backgroundColor: theme.accent,
+                  transform: `translate(-50%, -50%) scale(${
+                    1 + Math.sin(currentTimeSec * 3) * 0.1
+                  })`,
+                }}
+              />
+            )}
 
             {/* Top Creator Badge */}
             <div className="relative z-20 flex items-center justify-between gap-2">
@@ -275,56 +300,61 @@ export function StageRenderer({
 
             {/* Center Creator Avatar + Voice Waveform */}
             <div className="relative z-10 my-auto flex flex-col items-center justify-center">
-              <div className="relative flex h-28 w-28 items-center justify-center">
-                <div
-                  className="absolute inset-0 rounded-full border transition-transform duration-150"
-                  style={{
-                    borderColor: `${theme.accent}66`,
-                    transform: `scale(${
-                      inSilentGap && rawBeforeMode
-                        ? 0.96
-                        : 1.03 + Math.abs(Math.sin(currentTimeSec * 7)) * 0.12
-                    })`,
-                  }}
-                />
-                <div
-                  className="relative flex h-[88px] w-[88px] flex-col items-center justify-end overflow-hidden rounded-[26px] border border-white/20 shadow-xl"
-                  style={{
-                    background: `linear-gradient(160deg, ${theme.accent}66 0%, rgba(12,12,16,0.92) 85%)`,
-                  }}
-                >
-                  <div className="mb-1.5 h-7 w-7 rounded-full bg-white/90" />
-                  <div className="h-9 w-14 rounded-t-2xl bg-white/80" />
-                </div>
-              </div>
-
-              {/* Clean Voice Waveform */}
-              <div className="mt-3.5 flex h-5 items-center gap-[3px]">
-                {spec.sourceMedia.waveform.slice(0, 16).map((val, idx) => {
-                  const barH =
-                    rawBeforeMode && inSilentGap
-                      ? 3
-                      : Math.max(
-                          4,
-                          Math.round(
-                            val *
-                              18 *
-                              (0.65 +
-                                0.35 * Math.abs(Math.sin(currentTimeSec * 7.5 + idx)))
-                          )
-                        );
-                  return (
-                    <span
-                      key={idx}
-                      className="w-[3px] rounded-full bg-white/85 transition-all duration-100"
-                      style={{ height: `${barH}px` }}
+              {!spec.sourceMedia.posterUrl && (
+                <>
+                  <div className="relative flex h-28 w-28 items-center justify-center">
+                    <div
+                      className="absolute inset-0 rounded-full border transition-transform duration-150"
+                      style={{
+                        borderColor: `${theme.accent}66`,
+                        transform: `scale(${
+                          inSilentGap && rawBeforeMode
+                            ? 0.96
+                            : 1.03 + Math.abs(Math.sin(currentTimeSec * 7)) * 0.12
+                        })`,
+                      }}
                     />
-                  );
-                })}
-              </div>
+                    <div
+                      className="relative flex h-[88px] w-[88px] flex-col items-center justify-end overflow-hidden rounded-[26px] border border-white/20 shadow-xl"
+                      style={{
+                        background: `linear-gradient(160deg, ${theme.accent}66 0%, rgba(12,12,16,0.92) 85%)`,
+                      }}
+                    >
+                      <div className="mb-1.5 h-7 w-7 rounded-full bg-white/90" />
+                      <div className="h-9 w-14 rounded-t-2xl bg-white/80" />
+                    </div>
+                  </div>
+
+                  {/* Clean Voice Waveform */}
+                  <div className="mt-3.5 flex h-5 items-center gap-[3px]">
+                    {spec.sourceMedia.waveform.slice(0, 16).map((val, idx) => {
+                      const barH =
+                        rawBeforeMode && inSilentGap
+                          ? 3
+                          : Math.max(
+                              4,
+                              Math.round(
+                                val *
+                                  18 *
+                                  (0.65 +
+                                    0.35 *
+                                      Math.abs(Math.sin(currentTimeSec * 7.5 + idx)))
+                              )
+                            );
+                      return (
+                        <span
+                          key={idx}
+                          className="w-[3px] rounded-full bg-white/85 transition-all duration-100"
+                          style={{ height: `${barH}px` }}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               {rawBeforeMode && inSilentGap && (
-                <span className="mt-2 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-medium text-amber-200">
+                <span className="mt-2 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-medium text-amber-200 backdrop-blur-md">
                   Uncut silence pause…
                 </span>
               )}

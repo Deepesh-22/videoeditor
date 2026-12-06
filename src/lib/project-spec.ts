@@ -119,6 +119,7 @@ export interface ProjectSpec {
   sourceMedia: {
     kind: "procedural_reel" | "uploaded_video" | "launch_canvas";
     videoUrl?: string;
+    posterUrl?: string;
     fileName?: string;
     proceduralTheme: {
       bgPrimary: string;
@@ -203,6 +204,7 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
+      posterUrl: "/reels/reel-creator.jpg",
       fileName: "elena_rostova_raw_4k.mov",
       proceduralTheme: {
         bgPrimary: "#0F0C1D",
@@ -322,6 +324,7 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
+      posterUrl: "/reels/reel-founder.jpg",
       fileName: "marcus_vance_hooks.mp4",
       proceduralTheme: {
         bgPrimary: "#0A141E",
@@ -414,6 +417,7 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
+      posterUrl: "/reels/reel-storyteller.jpg",
       fileName: "julian_founder_reel.mov",
       proceduralTheme: {
         bgPrimary: "#0E1714",
@@ -499,6 +503,7 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
+      posterUrl: "/reels/reel-realestate.jpg",
       fileName: "sarah_jenkins_creator.mp4",
       proceduralTheme: {
         bgPrimary: "#1B1117",
@@ -591,6 +596,7 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
+      posterUrl: "/reels/reel-filmmaker.jpg",
       fileName: "aerolens_4k_reel.mov",
       proceduralTheme: {
         bgPrimary: "#18130B",
@@ -669,6 +675,92 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
       loudnormLufs: true,
       musicTrack: "velvet_synth",
       musicVolume: 24,
+      sfxTransitions: true,
+    },
+  },
+  {
+    id: "dr-armen-clinic",
+    title: "Clinic Patient Education Reel",
+    creatorName: "Dr. Armen K.",
+    displayDuration: "0:36",
+    mode: "raw_edit",
+    durationSec: 16,
+    aspectRatio: "9:16",
+    resolution: "4K",
+    fps: 60,
+    exportFormat: "MP4",
+    silencesRemoved: true,
+    hookOptimized: true,
+    speakerLayout: "active_speaker",
+    sourceMedia: {
+      kind: "procedural_reel",
+      posterUrl: "/reels/reel-doctor.jpg",
+      fileName: "clinic_explanation_4k.mov",
+      proceduralTheme: {
+        bgPrimary: "#0A1220",
+        bgSecondary: "#1D4ED8",
+        accent: "#3B82F6",
+        subjectLabel: "Dr. Armen K.",
+        categoryTag: "MEDICAL REEL",
+      },
+      waveform: [
+        0.72, 0.88, 0.94, 0.81, 0.05, 0.89, 0.92, 0.76, 0.85, 0.91, 0.79, 0.88,
+      ],
+      detectedLanguage: "English",
+    },
+    segments: [
+      { id: "dr-1", label: "Hook", startSec: 0, endSec: 6.2, isSilence: false, kept: true },
+      { id: "dr-s1", label: "Pause", startSec: 6.2, endSec: 7.0, isSilence: true, kept: false },
+      { id: "dr-2", label: "Explanation", startSec: 7.0, endSec: 16.0, isSilence: false, kept: true },
+    ],
+    captions: {
+      enabled: true,
+      style: "hormozi_pop",
+      language: "English",
+      primaryColor: "#FFFFFF",
+      highlightColor: "#2563EB",
+      positionY: 72,
+      wordsPerLine: 2,
+      words: buildWordsFromScript([
+        {
+          text: "Put every application together in one clear step.",
+          startSec: 0.2,
+          endSec: 6.0,
+          emph: ["application", "together"],
+        },
+        {
+          text: "Your patients understand faster with clean visual captions.",
+          startSec: 7.1,
+          endSec: 15.6,
+          emph: ["faster", "captions"],
+        },
+      ]),
+    },
+    motionGraphics: [
+      {
+        id: "mg-dr1",
+        type: "KineticCallout",
+        title: "STEP-BY-STEP PROTOCOL",
+        subtitle: "Auto silences cut · Bold medical captions",
+        badge: "CLINIC",
+        accentColor: "#2563EB",
+        startSec: 7.2,
+        endSec: 12.4,
+      },
+    ],
+    brollVisuals: [],
+    zoomKeyframes: [{ id: "zdr-1", startSec: 0.2, endSec: 3.0, scale: 1.12, easing: "punch" }],
+    fx: {
+      colorPreset: "crisp_contrast",
+      contrast: 108,
+      saturation: 108,
+      warmth: 2,
+      vignette: 14,
+    },
+    audio: {
+      loudnormLufs: true,
+      musicTrack: "clean_minimal",
+      musicVolume: 18,
       sfxTransitions: true,
     },
   },

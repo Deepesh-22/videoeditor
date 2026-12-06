@@ -338,6 +338,19 @@ export function FullStudioWorkspace() {
         });
       }
 
+      // Prepare creator portrait image if exporting a sample creator reel
+      let exportPosterImg: HTMLImageElement | null = null;
+      if (activeProject.sourceMedia.posterUrl) {
+        exportPosterImg = new Image();
+        exportPosterImg.crossOrigin = "anonymous";
+        exportPosterImg.src = activeProject.sourceMedia.posterUrl;
+        await new Promise<void>((resolve) => {
+          if (!exportPosterImg) return resolve();
+          exportPosterImg.onload = () => resolve();
+          exportPosterImg.onerror = () => resolve();
+        });
+      }
+
       const stream = canvas.captureStream(30);
       const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
         ? "video/webm;codecs=vp9"
@@ -440,6 +453,14 @@ export function FullStudioWorkspace() {
             canvas.width / 2,
             canvas.height * 0.55
           );
+        } else if (exportPosterImg && exportPosterImg.complete && exportPosterImg.naturalWidth > 0) {
+          ctx.drawImage(exportPosterImg, 0, 0, canvas.width, canvas.height);
+          const vig = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          vig.addColorStop(0, "rgba(0,0,0,0.32)");
+          vig.addColorStop(0.5, "rgba(0,0,0,0.04)");
+          vig.addColorStop(1, "rgba(0,0,0,0.62)");
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
         } else {
           const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
           grad.addColorStop(0, activeProject.sourceMedia.proceduralTheme.bgSecondary);
