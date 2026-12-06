@@ -9,18 +9,176 @@ import type { AppliedChangeBadge } from "@/store/useStudioStore";
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as {
-      prompt: string;
+      prompt?: string;
       selectedChips?: string[];
+      strictCapabilities?: boolean;
       currentSpec: ProjectSpec;
     };
 
+    if (!body.currentSpec) {
+      return NextResponse.json(
+        { error: "Missing currentSpec payload" },
+        { status: 400 }
+      );
+    }
+
     const rawPrompt = (body.prompt || "").trim();
     const chips = body.selectedChips || [];
-    const combined = `${rawPrompt} ${chips.join(" ")}`.toLowerCase();
+    const chipsLower = chips.map((c) => c.toLowerCase());
+    const promptLower = rawPrompt.toLowerCase();
 
     let next: ProjectSpec = structuredClone(body.currentSpec);
     const changes: AppliedChangeBadge[] = [];
     const summaries: string[] = [];
+
+    // MODE A: Strict Capability Pills / Step-2 Chips from Home Page
+    if (body.strictCapabilities && chips.length > 0) {
+      const fullAuto = chipsLower.some((c) => c.includes("full auto"));
+
+      const wantSilences =
+        fullAuto || chipsLower.some((c) => c.includes("silence"));
+      const wantCaptions =
+        fullAuto || chipsLower.some((c) => c.includes("caption"));
+      const wantHooks = fullAuto || chipsLower.some((c) => c.includes("hook"));
+      const wantMotion =
+        fullAuto || chipsLower.some((c) => c.includes("motion"));
+      const wantVisuals =
+        fullAuto ||
+        chipsLower.some((c) => c.includes("visual") || c.includes("b-roll"));
+      const wantZooms = fullAuto || chipsLower.some((c) => c.includes("zoom"));
+      const wantFilter =
+        fullAuto ||
+        chipsLower.some((c) => c.includes("filter") || c.includes("color"));
+
+      // 1. Silences
+      next.silencesRemoved = wantSilences;
+      next.segments = next.segments.map((s) =>
+        s.isSilence ? { ...s, kept: !wantSilences } : { ...s, kept: true }
+      );
+      if (wantSilences) {
+        changes.push({ label: "Silences removed", detail: "Clean speech cuts" });
+        summaries.push("removed silences");
+      }
+
+      // 2. Captions
+      next.captions.enabled = wantCaptions;
+      if (wantCaptions) {
+        changes.push({ label: "Captions added", detail: "Auto-synced words" });
+        summaries.push("added captions");
+      }
+
+      // 3. Hooks & Motion Graphics
+      next.hookOptimized = wantHooks;
+      const newGraphics = [];
+      if (wantHooks) {
+        newGraphics.push({
+          id: `mg-hook-${Date.now()}`,
+          type: "HookHeadline" as const,
+          title: "ONE PROMPT = FULL EDIT",
+          subtitle: "Hook locked at 0:00",
+          badge: "HOOK",
+          accentColor: "#A855F7",
+          startSec: 0.2,
+          endSec: 3.8,
+        });
+        changes.push({ label: "Hook found", detail: "Placed at 0:00" });
+        summaries.push("found strongest hook");
+      }
+      if (wantMotion) {
+        const midStart = Number((next.durationSec * 0.36).toFixed(1));
+        newGraphics.push({
+          id: `mg-stat-${Date.now()}`,
+          type: "StatCounterCard" as const,
+          title: "10× Faster Editing",
+          subtitle: "Synced to spoken key moment",
+          badge: "MOTION",
+          accentColor: "#34D399",
+          startSec: midStart,
+          endSec: Math.min(next.durationSec, Number((midStart + 4.0).toFixed(1))),
+        });
+        changes.push({ label: "Motion graphics", detail: "Added animated card" });
+        summaries.push("added motion graphics");
+      }
+      next.motionGraphics = newGraphics;
+
+      // 4. AI Visuals / B-Roll
+      if (wantVisuals) {
+        const brStart = Number((next.durationSec * 0.65).toFixed(1));
+        next.brollVisuals = [
+          {
+            id: `br-${Date.now()}`,
+            title: "AI Visual Cutaway",
+            prompt: rawPrompt || "High-impact vertical cutaway",
+            startSec: brStart,
+            endSec: Math.min(next.durationSec, Number((brStart + 3.2).toFixed(1))),
+            layout: "floating_card",
+            gradientFrom: "#7C3AED",
+            gradientTo: "#2563EB",
+            motif: "editorial",
+          },
+        ];
+        changes.push({ label: "AI visuals", detail: "B-roll cutaway added" });
+        summaries.push("added AI visuals");
+      } else {
+        next.brollVisuals = [];
+      }
+
+      // 5. Auto Zooms
+      if (wantZooms) {
+        next.zoomKeyframes = [
+          { id: "zk-1", startSec: 0.2, endSec: 2.6, scale: 1.14, easing: "punch" },
+          {
+            id: "zk-2",
+            startSec: Number((next.durationSec * 0.45).toFixed(1)),
+            endSec: Number((next.durationSec * 0.65).toFixed(1)),
+            scale: 1.12,
+            easing: "smooth",
+          },
+        ];
+        changes.push({ label: "Auto zooms", detail: "Emphasis zooms applied" });
+        summaries.push("applied auto zooms");
+      } else {
+        next.zoomKeyframes = [];
+      }
+
+      // 6. Filters & Color Grading
+      if (wantFilter) {
+        next.fx.colorPreset = "vibrant_reel";
+        next.fx.contrast = 108;
+        next.fx.saturation = 118;
+        changes.push({ label: "Color filter", detail: "Vibrant Creator" });
+        summaries.push("applied color grading");
+      } else {
+        next.fx.colorPreset = "neutral";
+        next.fx.contrast = 100;
+        next.fx.saturation = 100;
+      }
+
+      // Also honor language keywords if typed in hero/step prompt
+      if (promptLower.includes("hinglish")) {
+        next = applyLanguageSampleToSpec(next, "Hinglish");
+      } else if (promptLower.includes("hindi") || promptLower.includes("हिन्दी")) {
+        next = applyLanguageSampleToSpec(next, "Hindi (हिन्दी)");
+      } else if (promptLower.includes("spanish") || promptLower.includes("español")) {
+        next = applyLanguageSampleToSpec(next, "Español");
+      } else if (promptLower.includes("french") || promptLower.includes("français")) {
+        next = applyLanguageSampleToSpec(next, "Français");
+      }
+
+      const changeSummary = summaries.length
+        ? summaries.join(", ")
+        : "configured project settings";
+
+      return NextResponse.json({
+        updatedSpec: next,
+        changes,
+        assistantMessage: `Ready! I ${changeSummary}.`,
+        changeSummary,
+      });
+    }
+
+    // MODE B: Conversational Chat-to-Edit inside /editor
+    const combined = `${promptLower} ${chipsLower.join(" ")}`;
 
     // 1. Silence removal / restore
     if (
@@ -45,7 +203,7 @@ export async function POST(req: Request) {
       );
       changes.push({
         label: "Silences removed",
-        detail: `${silenceCount} pauses trimmed cleanly`,
+        detail: `${silenceCount} pauses trimmed`,
       });
       summaries.push("removed silences");
     }
@@ -94,7 +252,9 @@ export async function POST(req: Request) {
       combined.includes("green") ||
       combined.includes("purple") ||
       combined.includes("pink") ||
-      combined.includes("full auto") ||
+      combined.includes("top") ||
+      combined.includes("middle") ||
+      combined.includes("bottom") ||
       hexMatch
     ) {
       next.captions.enabled = true;
@@ -127,12 +287,12 @@ export async function POST(req: Request) {
       } else if (combined.includes("middle") || combined.includes("center")) {
         next.captions.positionY = 52;
       } else if (combined.includes("bottom") || combined.includes("lower")) {
-        next.captions.positionY = 76;
+        next.captions.positionY = 74;
       }
 
       changes.push({
         label: "Captions updated",
-        detail: `${next.captions.highlightColor} active highlight`,
+        detail: `${next.captions.highlightColor} highlight`,
       });
       summaries.push("updated captions");
     }
@@ -148,8 +308,7 @@ export async function POST(req: Request) {
       combined.includes("motion") ||
       combined.includes("graphic") ||
       combined.includes("callout") ||
-      combined.includes("card") ||
-      combined.includes("full auto")
+      combined.includes("card")
     ) {
       next.hookOptimized = true;
       const customQuote = rawPrompt.match(/["“]([^"”]+)["”]/);
@@ -194,8 +353,7 @@ export async function POST(req: Request) {
     } else if (
       combined.includes("b-roll") ||
       combined.includes("broll") ||
-      combined.includes("visual") ||
-      combined.includes("full auto")
+      combined.includes("visual")
     ) {
       const insertAt = Number((next.durationSec * 0.48).toFixed(1));
       next.brollVisuals = [
@@ -217,7 +375,11 @@ export async function POST(req: Request) {
     }
 
     // 6. Auto Zooms
-    if (combined.includes("zoom") || combined.includes("full auto")) {
+    if (combined.includes("no zoom") || combined.includes("remove zoom")) {
+      next.zoomKeyframes = [];
+      changes.push({ label: "Auto zooms", detail: "Turned off" });
+      summaries.push("removed auto zooms");
+    } else if (combined.includes("zoom")) {
       next.zoomKeyframes = [
         { id: `zk-${Date.now()}-1`, startSec: 0.2, endSec: 2.8, scale: 1.15, easing: "punch" },
         {
@@ -228,7 +390,7 @@ export async function POST(req: Request) {
           easing: "smooth",
         },
       ];
-      changes.push({ label: "Auto zooms", detail: "2 punchy emphasis zooms" });
+      changes.push({ label: "Auto zooms", detail: "2 emphasis zooms" });
       summaries.push("applied auto zooms");
     }
 
@@ -238,7 +400,6 @@ export async function POST(req: Request) {
       combined.includes("cinema") ||
       combined.includes("grade") ||
       combined.includes("filter") ||
-      combined.includes("color") ||
       combined.includes("teal") ||
       combined.includes("vibrant") ||
       combined.includes("crisp")
@@ -300,7 +461,7 @@ export async function POST(req: Request) {
     }
 
     const changeSummary = summaries.join(", ");
-    const assistantMessage = `Done! I ${changeSummary}. Watch the live preview or tell me anything else you’d like to adjust.`;
+    const assistantMessage = `Done! I ${changeSummary}. Watch the live preview or ask for another tweak anytime.`;
 
     return NextResponse.json({
       updatedSpec: next,

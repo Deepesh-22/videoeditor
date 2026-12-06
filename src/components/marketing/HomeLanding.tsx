@@ -19,7 +19,7 @@ import { FaqSection } from "@/components/marketing/FaqSection";
 import { SAMPLE_PROJECTS, type ProjectSpec } from "@/lib/project-spec";
 import { extractBrandFromUrl } from "@/lib/launch-styles";
 import { useStudioStore } from "@/store/useStudioStore";
-import { cn } from "@/lib/utils";
+import { cn, formatTimecode } from "@/lib/utils";
 
 const HERO_CAPABILITIES = [
   "Captions",
@@ -91,7 +91,11 @@ export function HomeLanding() {
     return () => window.clearInterval(id);
   }, [pauseReels]);
 
-  const handleVideoFileToStudio = async (file: File, promptToApply?: string) => {
+  const handleVideoFileToStudio = async (
+    file: File,
+    promptToApply: string,
+    chipsToApply: string[]
+  ) => {
     const objectUrl = URL.createObjectURL(file);
     let detectedDuration = 18;
     try {
@@ -111,14 +115,31 @@ export function HomeLanding() {
       detectedDuration = 18;
     }
 
+    const base = structuredClone(SAMPLE_PROJECTS[0]);
+    const scale = detectedDuration / Math.max(1, base.durationSec);
+
     const uploadedSpec: ProjectSpec = {
-      ...structuredClone(SAMPLE_PROJECTS[0]),
+      ...base,
       id: `upload-${Date.now()}`,
       title: file.name.replace(/\.[^.]+$/, ""),
       creatorName: "Your Upload",
+      displayDuration: formatTimecode(detectedDuration),
       durationSec: detectedDuration,
+      segments: base.segments.map((s) => ({
+        ...s,
+        startSec: Number((s.startSec * scale).toFixed(2)),
+        endSec: Number((s.endSec * scale).toFixed(2)),
+      })),
+      captions: {
+        ...base.captions,
+        words: base.captions.words.map((w) => ({
+          ...w,
+          startSec: Number((w.startSec * scale).toFixed(2)),
+          endSec: Number((w.endSec * scale).toFixed(2)),
+        })),
+      },
       sourceMedia: {
-        ...SAMPLE_PROJECTS[0].sourceMedia,
+        ...base.sourceMedia,
         kind: "uploaded_video",
         videoUrl: objectUrl,
         fileName: file.name,
@@ -128,23 +149,23 @@ export function HomeLanding() {
     setUploadedName(file.name);
     setActiveProject(uploadedSpec, true);
 
-    if (promptToApply) {
-      try {
-        const res = await fetch("/api/ai/edit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt: promptToApply,
-            currentSpec: uploadedSpec,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          applySpecMutation(data.updatedSpec, data.changeSummary);
-        }
-      } catch {
-        // Keep uploaded spec ready
+    try {
+      const res = await fetch("/api/ai/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: promptToApply,
+          selectedChips: chipsToApply,
+          strictCapabilities: chipsToApply.length > 0,
+          currentSpec: uploadedSpec,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        applySpecMutation(data.updatedSpec, data.changeSummary);
       }
+    } catch {
+      // Keep uploaded spec ready
     }
     router.push("/editor");
   };
@@ -160,6 +181,7 @@ export function HomeLanding() {
         body: JSON.stringify({
           prompt: heroPrompt,
           selectedChips: heroPills,
+          strictCapabilities: heroPills.length > 0,
           currentSpec: baseSpec,
         }),
       });
@@ -178,13 +200,14 @@ export function HomeLanding() {
   const handleGenerateFromSteps = async () => {
     setGeneratingStep(true);
     try {
-      const current = useStudioStore.getState().activeProject;
+      const current = structuredClone(useStudioStore.getState().activeProject);
       const res = await fetch("/api/ai/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: stepPrompt,
           selectedChips: selectedStepChips,
+          strictCapabilities: selectedStepChips.length > 0,
           currentSpec: current,
         }),
       });
@@ -258,7 +281,7 @@ export function HomeLanding() {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) handleVideoFileToStudio(f, heroPrompt);
+                  if (f) handleVideoFileToStudio(f, heroPrompt, heroPills);
                 }}
               />
               <button
@@ -397,13 +420,32 @@ export function HomeLanding() {
                 />
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (quickLaunchUrl.trim()) {
-                      const launchSpec = extractBrandFromUrl(
-                        quickLaunchUrl,
-                        "bold"
-                      );
-                      setActiveProject(launchSpec, true);
+                      try {
+                        const res = await fetch("/api/launch-video/analyze", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            url: quickLaunchUrl.trim(),
+                            styleId: "bold",
+                          }),
+                        });
+                        if (res.ok) {
+                          const data = await res.json();
+                          setActiveProject(data.projectSpec, true);
+                        } else {
+                          setActiveProject(
+                            extractBrandFromUrl(quickLaunchUrl, "bold"),
+                            true
+                          );
+                        }
+                      } catch {
+                        setActiveProject(
+                          extractBrandFromUrl(quickLaunchUrl, "bold"),
+                          true
+                        );
+                      }
                       router.push("/editor");
                     } else {
                       router.push("/launch-video");
@@ -499,7 +541,6 @@ export function HomeLanding() {
             </div>
           </div>
 
-          {/* Interactive Before / After Vertical Card */}
           <div className="flex flex-col items-center lg:col-span-5">
             <div className="mb-4 inline-flex items-center rounded-full border border-white/10 bg-[#121216] p-1">
               <button
@@ -572,7 +613,8 @@ export function HomeLanding() {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) handleVideoFileToStudio(f, stepPrompt);
+                  if (f)
+                    handleVideoFileToStudio(f, stepPrompt, selectedStepChips);
                 }}
               />
               <button
@@ -681,31 +723,68 @@ export function HomeLanding() {
 
               <ul className="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-[#09090B] p-4 text-xs text-zinc-200">
                 {[
-                  "Silences removed",
-                  "Hooks found",
-                  "Captions added",
-                  "AI b-roll and motion graphics added",
-                  "Auto zooms and filter applied",
+                  {
+                    label: "Silences removed",
+                    on:
+                      selectedStepChips.includes("Remove silences") ||
+                      selectedStepChips.includes("Full auto edit"),
+                  },
+                  {
+                    label: "Hooks found",
+                    on:
+                      selectedStepChips.includes("Find hooks") ||
+                      selectedStepChips.includes("Full auto edit"),
+                  },
+                  {
+                    label: "Captions added",
+                    on:
+                      selectedStepChips.includes("Add captions") ||
+                      selectedStepChips.includes("Full auto edit"),
+                  },
+                  {
+                    label: "AI b-roll and motion graphics added",
+                    on:
+                      selectedStepChips.includes("AI b-roll") ||
+                      selectedStepChips.includes("Motion graphics") ||
+                      selectedStepChips.includes("Full auto edit"),
+                  },
+                  {
+                    label: "Auto zooms and filter applied",
+                    on:
+                      selectedStepChips.includes("Auto zooms") ||
+                      selectedStepChips.includes("Filters & color grading") ||
+                      selectedStepChips.includes("Full auto edit"),
+                  },
                 ].map((line) => (
-                  <li key={line} className="flex items-center gap-2.5">
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                  <li key={line.label} className="flex items-center gap-2.5">
+                    <span
+                      className={cn(
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
+                        line.on
+                          ? "bg-emerald-500/20 text-emerald-400"
+                          : "bg-white/10 text-zinc-500"
+                      )}
+                    >
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
-                    <span>{line}</span>
+                    <span className={cn(!line.on && "text-zinc-500")}>
+                      {line.label}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <Link
-              href="/editor"
-              className="mt-6 flex items-center justify-between rounded-full bg-white px-5 py-3 text-xs font-bold text-[#09090B] transition hover:bg-zinc-200"
+            <button
+              type="button"
+              onClick={handleGenerateFromSteps}
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-white px-5 py-3 text-xs font-bold text-[#09090B] transition hover:bg-zinc-200"
             >
               <span>Ready to export · Open Editor</span>
               <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">
                 4K
               </span>
-            </Link>
+            </button>
           </div>
         </div>
       </section>

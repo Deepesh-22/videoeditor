@@ -1,22 +1,32 @@
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as {
-    name?: string;
-    email?: string;
-    message?: string;
-  };
+  try {
+    const body = (await req.json()) as {
+      name?: string;
+      email?: string;
+      message?: string;
+    };
 
-  if (!body.email || !body.message) {
+    const email = (body.email || "").trim();
+    const message = (body.message || "").trim();
+
+    if (!email || !email.includes("@") || !message) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address and message." },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      ticketId: `HC-${Math.floor(100000 + Math.random() * 900000)}`,
+      receivedAt: new Date().toISOString(),
+    });
+  } catch {
     return NextResponse.json(
-      { error: "Please provide both your email and message." },
+      { error: "Invalid request payload." },
       { status: 400 }
     );
   }
-
-  return NextResponse.json({
-    ok: true,
-    ticketId: `HC-${Math.floor(100000 + Math.random() * 900000)}`,
-    receivedAt: new Date().toISOString(),
-  });
 }

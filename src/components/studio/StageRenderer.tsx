@@ -10,6 +10,7 @@ interface StageRendererProps {
   spec: ProjectSpec;
   currentTimeSec: number;
   isPlaying?: boolean;
+  isMuted?: boolean;
   rawBeforeMode?: boolean;
   className?: string;
   compact?: boolean;
@@ -19,26 +20,42 @@ export function StageRenderer({
   spec,
   currentTimeSec,
   isPlaying = false,
+  isMuted = false,
   rawBeforeMode = false,
   className,
   compact = false,
 }: StageRendererProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Sync uploaded HTML5 video playback
+  // Sync uploaded HTML5 video playback & audio mute state
   useEffect(() => {
     const vid = videoRef.current;
-    if (!vid || spec.sourceMedia.kind !== "uploaded_video" || !spec.sourceMedia.videoUrl)
+    if (
+      !vid ||
+      spec.sourceMedia.kind !== "uploaded_video" ||
+      !spec.sourceMedia.videoUrl
+    )
       return;
+    vid.muted = isMuted;
     if (Math.abs(vid.currentTime - currentTimeSec) > 0.28) {
       vid.currentTime = currentTimeSec;
     }
     if (isPlaying && vid.paused) {
-      vid.play().catch(() => {});
+      vid.play().catch(() => {
+        // Fallback to muted play if browser autoplay policy requires gesture
+        vid.muted = true;
+        vid.play().catch(() => {});
+      });
     } else if (!isPlaying && !vid.paused) {
       vid.pause();
     }
-  }, [currentTimeSec, isPlaying, spec.sourceMedia.kind, spec.sourceMedia.videoUrl]);
+  }, [
+    currentTimeSec,
+    isMuted,
+    isPlaying,
+    spec.sourceMedia.kind,
+    spec.sourceMedia.videoUrl,
+  ]);
 
   // Compute smooth auto-zoom scale
   const activeZoom = useMemo(() => {
@@ -137,6 +154,7 @@ export function StageRenderer({
           <video
             ref={videoRef}
             src={spec.sourceMedia.videoUrl}
+            muted={isMuted}
             playsInline
             loop
             className="h-full w-full object-cover"
@@ -270,7 +288,7 @@ export function StageRenderer({
                   }}
                 />
                 <div
-                  className="relative flex h-22 w-22 h-[88px] w-[88px] flex-col items-center justify-end overflow-hidden rounded-[26px] border border-white/20 shadow-xl"
+                  className="relative flex h-[88px] w-[88px] flex-col items-center justify-end overflow-hidden rounded-[26px] border border-white/20 shadow-xl"
                   style={{
                     background: `linear-gradient(160deg, ${theme.accent}66 0%, rgba(12,12,16,0.92) 85%)`,
                   }}
@@ -291,7 +309,8 @@ export function StageRenderer({
                           Math.round(
                             val *
                               18 *
-                              (0.65 + 0.35 * Math.abs(Math.sin(currentTimeSec * 7.5 + idx)))
+                              (0.65 +
+                                0.35 * Math.abs(Math.sin(currentTimeSec * 7.5 + idx)))
                           )
                         );
                   return (

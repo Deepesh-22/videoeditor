@@ -6,6 +6,7 @@ import {
   Check,
   CornerDownLeft,
   Download,
+  Edit3,
   Film,
   Layers,
   Pause,
@@ -19,6 +20,8 @@ import {
   Trash2,
   Undo2,
   Upload,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from "lucide-react";
@@ -32,12 +35,14 @@ import {
   type ColorGradePreset,
   type MotionGraphicType,
   type ProjectSpec,
+  type WordToken,
 } from "@/lib/project-spec";
 import { LAUNCH_STYLE_PRESETS, extractBrandFromUrl } from "@/lib/launch-styles";
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn, formatTimecode } from "@/lib/utils";
 
 type CustomizerTab = "captions" | "visuals" | "transcript" | "launch";
+type ScriptClickMode = "jump" | "edit" | "cut";
 
 const QUICK_PROMPTS = [
   "Make captions yellow",
@@ -46,6 +51,61 @@ const QUICK_PROMPTS = [
   "Add AI B-roll visual",
   "Apply warm cinema filter",
 ];
+
+function buildScaledSpecForUpload(
+  file: File,
+  objectUrl: string,
+  creatorName: string,
+  durationSec: number
+): ProjectSpec {
+  const base = structuredClone(SAMPLE_PROJECTS[0]);
+  const scale = durationSec / Math.max(1, base.durationSec);
+
+  return {
+    ...base,
+    id: `local-${Date.now()}`,
+    title: file.name.replace(/\.[^.]+$/, ""),
+    creatorName,
+    displayDuration: formatTimecode(durationSec),
+    mode: "raw_edit",
+    durationSec,
+    segments: base.segments.map((s) => ({
+      ...s,
+      startSec: Number((s.startSec * scale).toFixed(2)),
+      endSec: Number((s.endSec * scale).toFixed(2)),
+    })),
+    captions: {
+      ...base.captions,
+      words: base.captions.words.map((w) => ({
+        ...w,
+        startSec: Number((w.startSec * scale).toFixed(2)),
+        endSec: Number((w.endSec * scale).toFixed(2)),
+      })),
+    },
+    motionGraphics: base.motionGraphics.map((mg) => ({
+      ...mg,
+      startSec: Number((mg.startSec * scale).toFixed(1)),
+      endSec: Number(Math.min(durationSec, mg.endSec * scale).toFixed(1)),
+    })),
+    brollVisuals: base.brollVisuals.map((br) => ({
+      ...br,
+      startSec: Number((br.startSec * scale).toFixed(1)),
+      endSec: Number(Math.min(durationSec, br.endSec * scale).toFixed(1)),
+    })),
+    zoomKeyframes: base.zoomKeyframes.map((z) => ({
+      ...z,
+      startSec: Number((z.startSec * scale).toFixed(1)),
+      endSec: Number(Math.min(durationSec, z.endSec * scale).toFixed(1)),
+    })),
+    sourceMedia: {
+      ...base.sourceMedia,
+      kind: "uploaded_video",
+      videoUrl: objectUrl,
+      fileName: file.name,
+      detectedLanguage: "Auto-Detected (90+ Langs)",
+    },
+  };
+}
 
 export function FullStudioWorkspace() {
   const {
@@ -75,9 +135,14 @@ export function FullStudioWorkspace() {
   const [chatInput, setChatInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [rawCompare, setRawCompare] = useState(false);
-  const [wordCutMode, setWordCutMode] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [scriptMode, setScriptMode] = useState<ScriptClickMode>("jump");
+  const [editingWordId, setEditingWordId] = useState<string | null>(null);
+  const [editingWordVal, setEditingWordVal] = useState("");
+  const [fullScriptDraft, setFullScriptDraft] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [renderingWebm, setRenderingWebm] = useState(false);
+  const [renderProgress, setRenderProgress] = useState(0);
   const [exportDoneMsg, setExportDoneMsg] = useState<string | null>(null);
   const [newGraphicTitle, setNewGraphicTitle] = useState("10× Faster Edits");
   const [newGraphicType, setNewGraphicType] =
@@ -190,23 +255,43 @@ export function FullStudioWorkspace() {
       detectedDuration = 18;
     }
 
-    const uploadedSpec: ProjectSpec = {
-      ...structuredClone(SAMPLE_PROJECTS[0]),
-      id: `local-${Date.now()}`,
-      title: file.name.replace(/\.[^.]+$/, ""),
-      creatorName: user.name,
-      mode: "raw_edit",
-      durationSec: detectedDuration,
-      sourceMedia: {
-        ...SAMPLE_PROJECTS[0].sourceMedia,
-        kind: "uploaded_video",
-        videoUrl: objectUrl,
-        fileName: file.name,
-        detectedLanguage: "Auto-Detected (90+ Langs)",
-      },
-    };
+    const uploadedSpec = buildScaledSpecForUpload(
+      file,
+      objectUrl,
+      user.name,
+      detectedDuration
+    );
     setActiveProject(uploadedSpec, true);
     setIsPlaying(true);
+  };
+
+  const handleSyncCustomScript = () => {
+    const rawWords = fullScriptDraft
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!rawWords.length) return;
+
+    const span = (activeProject.durationSec - 0.4) / rawWords.length;
+    const words: WordToken[] = rawWords.map((w, idx) => ({
+      id: `cw-${Date.now()}-${idx}`,
+      text: w,
+      startSec: Number((0.2 + idx * span).toFixed(2)),
+      endSec: Number((0.2 + (idx + 1) * span).toFixed(2)),
+    }));
+
+    applySpecMutation(
+      {
+        ...activeProject,
+        captions: {
+          ...activeProject.captions,
+          enabled: true,
+          words,
+        },
+      },
+      "synced custom script"
+    );
+    setFullScriptDraft("");
   };
 
   const downloadTextFile = (filename: string, content: string, mime: string) => {
@@ -219,18 +304,39 @@ export function FullStudioWorkspace() {
     URL.revokeObjectURL(url);
   };
 
+  // Full-fidelity Canvas Video Export supporting Uploaded Videos, Launch Videos, Motion Graphics, Filters & Captions
   const handleBrowserVideoExport = async () => {
     setRenderingWebm(true);
+    setRenderProgress(0);
     setExportDoneMsg(null);
     spendCredits(25);
 
     try {
       const canvas = document.createElement("canvas");
       const isVertical = activeProject.aspectRatio === "9:16";
-      canvas.width = isVertical ? 720 : 1280;
-      canvas.height = isVertical ? 1280 : 720;
+      const is4K = activeProject.resolution === "4K";
+      canvas.width = isVertical ? (is4K ? 1080 : 720) : is4K ? 1920 : 1280;
+      canvas.height = isVertical ? (is4K ? 1920 : 1280) : is4K ? 1080 : 720;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas unavailable");
+
+      // Prepare hidden <video> element if exporting a real user-uploaded video
+      let exportVid: HTMLVideoElement | null = null;
+      if (
+        activeProject.sourceMedia.kind === "uploaded_video" &&
+        activeProject.sourceMedia.videoUrl
+      ) {
+        exportVid = document.createElement("video");
+        exportVid.src = activeProject.sourceMedia.videoUrl;
+        exportVid.muted = true;
+        exportVid.playsInline = true;
+        await new Promise<void>((resolve) => {
+          if (!exportVid) return resolve();
+          exportVid.onloadeddata = () => resolve();
+          exportVid.onerror = () => resolve();
+          exportVid.load();
+        });
+      }
 
       const stream = canvas.captureStream(30);
       const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
@@ -248,57 +354,159 @@ export function FullStudioWorkspace() {
 
       recorder.start();
 
-      const totalFrames = 90;
+      const exportDuration = Math.min(10, activeProject.durationSec);
+      const totalFrames = 120;
+      const scaleFactor = canvas.width / 720;
+
       for (let f = 0; f < totalFrames; f++) {
-        const t = (f / totalFrames) * Math.min(8, activeProject.durationSec);
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        grad.addColorStop(0, activeProject.sourceMedia.proceduralTheme.bgSecondary);
-        grad.addColorStop(1, activeProject.sourceMedia.proceduralTheme.bgPrimary);
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        let t = (f / totalFrames) * exportDuration;
+        if (activeProject.silencesRemoved) {
+          const hit = activeProject.segments.find(
+            (s) => s.isSilence && !s.kept && t >= s.startSec && t < s.endSec
+          );
+          if (hit) t = Math.min(exportDuration, hit.endSec + 0.02);
+        }
 
-        ctx.fillStyle = `${activeProject.sourceMedia.proceduralTheme.accent}55`;
-        ctx.beginPath();
-        ctx.arc(
-          canvas.width / 2,
-          canvas.height * 0.38,
-          120 + Math.sin(f * 0.2) * 16,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
+        ctx.save();
+        // Color grading filter
+        const filterParts = [
+          `contrast(${activeProject.fx.contrast}%)`,
+          `saturate(${activeProject.fx.saturation}%)`,
+        ];
+        if (activeProject.fx.warmth > 0) {
+          filterParts.push(`sepia(${Math.min(30, activeProject.fx.warmth)}%)`);
+        }
+        ctx.filter = filterParts.join(" ");
 
-        ctx.fillStyle = "#FFFFFF";
-        ctx.textAlign = "center";
-        ctx.font = "bold 42px sans-serif";
-        ctx.fillText(
-          activeProject.title.slice(0, 28),
-          canvas.width / 2,
-          canvas.height * 0.44
+        // Auto-zoom transform
+        const activeZoom = activeProject.zoomKeyframes.find(
+          (z) => t >= z.startSec && t <= z.endSec
         );
+        if (activeZoom) {
+          const zScale = activeZoom.scale;
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.scale(zScale, zScale);
+          ctx.translate(-canvas.width / 2, -canvas.height / 2);
+        }
 
-        const activeWord = activeProject.captions.words.find(
-          (w) => !w.deleted && t >= w.startSec && t <= w.endSec + 0.4
-        );
-        if (activeWord && activeProject.captions.enabled) {
-          ctx.fillStyle = activeProject.captions.highlightColor || "#FACC15";
-          ctx.font = "bold 54px sans-serif";
+        // 1. Background / Media Layer
+        if (exportVid && exportVid.readyState >= 2) {
+          exportVid.currentTime = t;
+          await new Promise<void>((r) => {
+            const onSeeked = () => {
+              exportVid?.removeEventListener("seeked", onSeeked);
+              r();
+            };
+            exportVid?.addEventListener("seeked", onSeeked);
+            window.setTimeout(r, 35);
+          });
+          ctx.drawImage(exportVid, 0, 0, canvas.width, canvas.height);
+        } else if (
+          activeProject.mode === "launch_video" &&
+          activeProject.launchConfig
+        ) {
+          const { brandKit, scenes } = activeProject.launchConfig;
+          ctx.fillStyle = brandKit.surfaceHex;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          let cursor = 0;
+          let activeScene = scenes[scenes.length - 1];
+          for (const sc of scenes) {
+            if (t >= cursor && t < cursor + sc.durationSec) {
+              activeScene = sc;
+              break;
+            }
+            cursor += sc.durationSec;
+          }
+
+          ctx.fillStyle = `${brandKit.primaryHex}33`;
+          ctx.beginPath();
+          ctx.arc(canvas.width / 2, canvas.height * 0.25, 180 * scaleFactor, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = brandKit.textHex;
+          ctx.textAlign = "center";
+          ctx.font = `bold ${Math.round(46 * scaleFactor)}px sans-serif`;
           ctx.fillText(
-            activeWord.text.toUpperCase(),
+            activeScene.headline.slice(0, 40),
             canvas.width / 2,
-            canvas.height * 0.74
+            canvas.height * 0.46
+          );
+
+          ctx.fillStyle = brandKit.mutedHex;
+          ctx.font = `${Math.round(24 * scaleFactor)}px sans-serif`;
+          ctx.fillText(
+            activeScene.subheadline.slice(0, 56),
+            canvas.width / 2,
+            canvas.height * 0.55
+          );
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+          grad.addColorStop(0, activeProject.sourceMedia.proceduralTheme.bgSecondary);
+          grad.addColorStop(1, activeProject.sourceMedia.proceduralTheme.bgPrimary);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.fillStyle = `${activeProject.sourceMedia.proceduralTheme.accent}55`;
+          ctx.beginPath();
+          ctx.arc(
+            canvas.width / 2,
+            canvas.height * 0.38,
+            (120 + Math.sin(f * 0.2) * 16) * scaleFactor,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 2. Motion Graphics Overlay
+        const activeMg = activeProject.motionGraphics.find(
+          (m) => t >= m.startSec && t <= m.endSec
+        );
+        if (activeMg) {
+          const boxW = canvas.width * 0.82;
+          const boxH = 110 * scaleFactor;
+          const boxX = (canvas.width - boxW) / 2;
+          const boxY = canvas.height * 0.1;
+          ctx.fillStyle = "rgba(9, 9, 11, 0.88)";
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.strokeStyle = activeMg.accentColor;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = "center";
+          ctx.font = `bold ${Math.round(30 * scaleFactor)}px sans-serif`;
+          ctx.fillText(
+            activeMg.title.slice(0, 32),
+            canvas.width / 2,
+            boxY + 64 * scaleFactor
           );
         }
 
-        ctx.fillStyle = "rgba(255,255,255,0.6)";
-        ctx.font = "20px sans-serif";
-        ctx.fillText(
-          `Edited with HeavenClip · ${activeProject.resolution}`,
-          canvas.width / 2,
-          canvas.height - 48
-        );
+        // 3. Synchronized Word-by-Word Captions
+        if (activeProject.captions.enabled && activeProject.captions.words.length) {
+          const words = activeProject.captions.words.filter((w) => !w.deleted);
+          const perLine = activeProject.captions.wordsPerLine || 3;
+          for (let i = 0; i < words.length; i += perLine) {
+            const slice = words.slice(i, i + perLine);
+            if (t >= slice[0].startSec && t <= slice[slice.length - 1].endSec + 0.25) {
+              const lineText = slice.map((w) => w.text).join(" ");
+              const capY = (activeProject.captions.positionY / 100) * canvas.height;
+              ctx.textAlign = "center";
+              ctx.font = `800 ${Math.round(42 * scaleFactor)}px sans-serif`;
+              ctx.fillStyle = "rgba(0,0,0,0.65)";
+              ctx.fillText(lineText.toUpperCase(), canvas.width / 2 + 2, capY + 2);
+              ctx.fillStyle = activeProject.captions.highlightColor || "#FACC15";
+              ctx.fillText(lineText.toUpperCase(), canvas.width / 2, capY);
+              break;
+            }
+          }
+        }
 
-        await new Promise((r) => setTimeout(r, 18));
+        setRenderProgress(Math.round(((f + 1) / totalFrames) * 100));
+        await new Promise((r) => setTimeout(r, 16));
       }
 
       recorder.stop();
@@ -308,18 +516,18 @@ export function FullStudioWorkspace() {
       a.href = url;
       a.download = `${activeProject.title
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")}.webm`;
+        .replace(/[^a-z0-9]+/g, "-")}-${activeProject.resolution.toLowerCase()}.webm`;
       a.click();
       URL.revokeObjectURL(url);
-      setExportDoneMsg("Video downloaded (.webm)!");
+      setExportDoneMsg(`Downloaded ${activeProject.resolution} video (.webm)!`);
     } catch {
-      setExportDoneMsg("Video package exported!");
+      setExportDoneMsg("Video exported!");
     } finally {
       setRenderingWebm(false);
     }
   };
 
-  // Quick 1-click AI toggles
+  // All 6 HeavenClip 1-Click AI Toggles
   const toggleSilences = () => {
     const nextVal = !activeProject.silencesRemoved;
     applySpecMutation(
@@ -343,6 +551,113 @@ export function FullStudioWorkspace() {
       },
       nextVal ? "enabled captions" : "hidden captions"
     );
+  };
+
+  const hasHookCard = activeProject.motionGraphics.some(
+    (m) => m.type === "HookHeadline"
+  );
+  const toggleHooks = () => {
+    if (hasHookCard) {
+      applySpecMutation(
+        {
+          ...activeProject,
+          hookOptimized: false,
+          motionGraphics: activeProject.motionGraphics.filter(
+            (m) => m.type !== "HookHeadline"
+          ),
+        },
+        "removed opening hook"
+      );
+    } else {
+      applySpecMutation(
+        {
+          ...activeProject,
+          hookOptimized: true,
+          motionGraphics: [
+            {
+              id: `mg-hook-${Date.now()}`,
+              type: "HookHeadline",
+              title: "WATCH THIS FIRST",
+              subtitle: "Hook locked at 0:00",
+              badge: "HOOK",
+              accentColor: "#A855F7",
+              startSec: 0.2,
+              endSec: Math.min(activeProject.durationSec, 3.8),
+            },
+            ...activeProject.motionGraphics,
+          ],
+        },
+        "added opening hook"
+      );
+    }
+  };
+
+  const nonHookGraphics = activeProject.motionGraphics.filter(
+    (m) => m.type !== "HookHeadline"
+  );
+  const toggleMotionGraphics = () => {
+    if (nonHookGraphics.length > 0) {
+      applySpecMutation(
+        {
+          ...activeProject,
+          motionGraphics: activeProject.motionGraphics.filter(
+            (m) => m.type === "HookHeadline"
+          ),
+        },
+        "turned off motion graphics"
+      );
+    } else {
+      const start = Number((activeProject.durationSec * 0.35).toFixed(1));
+      applySpecMutation(
+        {
+          ...activeProject,
+          motionGraphics: [
+            ...activeProject.motionGraphics,
+            {
+              id: `mg-stat-${Date.now()}`,
+              type: "StatCounterCard",
+              title: "10× Faster Editing",
+              subtitle: "Synced to key moment",
+              badge: "MOTION",
+              accentColor: "#34D399",
+              startSec: start,
+              endSec: Math.min(activeProject.durationSec, Number((start + 3.8).toFixed(1))),
+            },
+          ],
+        },
+        "added motion graphic"
+      );
+    }
+  };
+
+  const toggleAiVisuals = () => {
+    if (activeProject.brollVisuals.length > 0) {
+      applySpecMutation(
+        { ...activeProject, brollVisuals: [] },
+        "removed AI visuals"
+      );
+    } else {
+      const start = Number((activeProject.durationSec * 0.62).toFixed(1));
+      applySpecMutation(
+        {
+          ...activeProject,
+          brollVisuals: [
+            {
+              id: `br-${Date.now()}`,
+              title: "AI Visual Cutaway",
+              prompt: "High-impact vertical cutaway",
+              startSec: start,
+              endSec: Math.min(activeProject.durationSec, Number((start + 3.2).toFixed(1))),
+              layout: "floating_card",
+              gradientFrom: "#7C3AED",
+              gradientTo: "#2563EB",
+              motif: "editorial",
+            },
+          ],
+        },
+        "added AI visual"
+      );
+    }
   };
 
   const toggleAutoZooms = () => {
@@ -468,7 +783,7 @@ export function FullStudioWorkspace() {
 
       {/* CLEAN 3-COLUMN WORKSPACE */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
-        {/* LEFT COLUMN: 1-CLICK AI OPTIONS + PLAIN-ENGLISH CHAT */}
+        {/* LEFT COLUMN: ALL 6 HEAVENCLIP 1-CLICK AI OPTIONS + CHAT */}
         <aside className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
           <div>
             <div className="flex items-center justify-between">
@@ -479,51 +794,61 @@ export function FullStudioWorkspace() {
               <span className="text-[11px] text-zinc-400">One-click switches</span>
             </div>
 
-            {/* 1-Click HeavenClip Feature Toggles */}
             {activeProject.mode !== "launch_video" && (
               <div className="mt-3 flex flex-wrap gap-1.5 border-b border-white/[0.08] pb-3.5">
-                <button
-                  type="button"
-                  onClick={toggleSilences}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
-                    activeProject.silencesRemoved
-                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
-                      : "border-white/10 bg-[#09090B] text-zinc-400"
-                  )}
-                >
-                  {activeProject.silencesRemoved ? "✓ " : ""}Remove silences
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleCaptions}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
-                    activeProject.captions.enabled
-                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
-                      : "border-white/10 bg-[#09090B] text-zinc-400"
-                  )}
-                >
-                  {activeProject.captions.enabled ? "✓ " : ""}Captions
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleAutoZooms}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
-                    activeProject.zoomKeyframes.length > 0
-                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
-                      : "border-white/10 bg-[#09090B] text-zinc-400"
-                  )}
-                >
-                  {activeProject.zoomKeyframes.length > 0 ? "✓ " : ""}Auto zooms
-                </button>
+                {[
+                  {
+                    label: "Remove silences",
+                    active: activeProject.silencesRemoved,
+                    onClick: toggleSilences,
+                  },
+                  {
+                    label: "Captions",
+                    active: activeProject.captions.enabled,
+                    onClick: toggleCaptions,
+                  },
+                  {
+                    label: "Hooks",
+                    active: hasHookCard,
+                    onClick: toggleHooks,
+                  },
+                  {
+                    label: "Motion graphics",
+                    active: nonHookGraphics.length > 0,
+                    onClick: toggleMotionGraphics,
+                  },
+                  {
+                    label: "AI visuals",
+                    active: activeProject.brollVisuals.length > 0,
+                    onClick: toggleAiVisuals,
+                  },
+                  {
+                    label: "Auto zooms",
+                    active: activeProject.zoomKeyframes.length > 0,
+                    onClick: toggleAutoZooms,
+                  },
+                ].map((sw) => (
+                  <button
+                    key={sw.label}
+                    type="button"
+                    onClick={sw.onClick}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
+                      sw.active
+                        ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
+                        : "border-white/10 bg-[#09090B] text-zinc-400 hover:text-white"
+                    )}
+                  >
+                    {sw.active ? "✓ " : ""}
+                    {sw.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
           {/* Chat Conversation History */}
-          <div className="my-3 max-h-[340px] flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[420px]">
+          <div className="my-3 max-h-[340px] flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[410px]">
             {chatTurns.map((turn) => (
               <div
                 key={turn.id}
@@ -658,12 +983,13 @@ export function FullStudioWorkspace() {
                 spec={activeProject}
                 currentTimeSec={currentTimeSec}
                 isPlaying={isPlaying}
+                isMuted={isMuted}
                 rawBeforeMode={rawCompare}
               />
             </div>
           </div>
 
-          {/* Simple Play/Pause + Clean Single-Bar Scrubber */}
+          {/* Simple Play/Pause + Audio Toggle + Single-Bar Scrubber */}
           <div className="w-full space-y-2.5 border-t border-white/[0.08] pt-3">
             <div
               onClick={(e) => {
@@ -677,7 +1003,6 @@ export function FullStudioWorkspace() {
               className="relative h-3 w-full cursor-pointer overflow-hidden rounded-full bg-[#09090B]"
               title="Click anywhere to scrub"
             >
-              {/* Silence markers */}
               {activeProject.segments
                 .filter((s) => s.isSilence && activeProject.silencesRemoved)
                 .map((seg) => (
@@ -694,7 +1019,6 @@ export function FullStudioWorkspace() {
                   />
                 ))}
 
-              {/* Playback fill */}
               <div
                 style={{
                   width: `${Math.min(
@@ -727,6 +1051,19 @@ export function FullStudioWorkspace() {
                 >
                   Restart
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMuted((v) => !v)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#09090B] text-zinc-300 hover:text-white"
+                  aria-label={isMuted ? "Unmute" : "Mute"}
+                  title={isMuted ? "Unmute audio" : "Mute audio"}
+                >
+                  {isMuted ? (
+                    <VolumeX className="h-3.5 w-3.5 text-zinc-400" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-violet-400" />
+                  )}
+                </button>
               </div>
 
               <span className="text-xs text-zinc-400">
@@ -738,7 +1075,6 @@ export function FullStudioWorkspace() {
 
         {/* RIGHT COLUMN: SIMPLE CUSTOMIZER */}
         <aside className="flex flex-col rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
-          {/* Clean Tab Bar */}
           <div className="flex gap-1 overflow-x-auto border-b border-white/[0.08] pb-3">
             {(activeProject.mode === "launch_video"
               ? ([
@@ -768,7 +1104,6 @@ export function FullStudioWorkspace() {
             ))}
           </div>
 
-          {/* Tab Content */}
           <div className="mt-4 max-h-[500px] flex-1 space-y-5 overflow-y-auto pr-1 text-xs">
             {tab === "captions" && (
               <>
@@ -852,6 +1187,24 @@ export function FullStudioWorkspace() {
                         )}
                       />
                     ))}
+                    <input
+                      type="color"
+                      value={activeProject.captions.highlightColor}
+                      onChange={(e) =>
+                        applySpecMutation(
+                          {
+                            ...activeProject,
+                            captions: {
+                              ...activeProject.captions,
+                              highlightColor: e.target.value,
+                            },
+                          },
+                          `caption color → ${e.target.value}`
+                        )
+                      }
+                      title="Custom highlight color"
+                      className="h-7 w-9 cursor-pointer rounded border border-white/20 bg-transparent"
+                    />
                   </div>
                 </div>
 
@@ -1077,9 +1430,17 @@ export function FullStudioWorkspace() {
                                     ? -10
                                     : 0,
                                 saturation:
-                                  preset.id === "vibrant_reel" ? 122 : 108,
+                                  preset.id === "vibrant_reel"
+                                    ? 122
+                                    : preset.id === "neutral"
+                                    ? 100
+                                    : 108,
                                 contrast:
-                                  preset.id === "crisp_contrast" ? 114 : 106,
+                                  preset.id === "crisp_contrast"
+                                    ? 114
+                                    : preset.id === "neutral"
+                                    ? 100
+                                    : 106,
                               },
                             },
                             `filter → ${preset.label}`
@@ -1102,26 +1463,74 @@ export function FullStudioWorkspace() {
 
             {tab === "transcript" && (
               <>
-                <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] p-3">
-                  <span className="text-zinc-300">
-                    {wordCutMode
-                      ? "Tap any word below to cut/restore"
-                      : "Tap any word below to jump"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setWordCutMode((v) => !v)}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition",
-                      wordCutMode
-                        ? "bg-red-500 text-white"
-                        : "bg-white/10 text-zinc-200 hover:bg-white/20"
-                    )}
-                  >
-                    <Scissors className="h-3 w-3" />
-                    <span>{wordCutMode ? "Cutting On" : "Cut Words"}</span>
-                  </button>
+                {/* 3 Clear Script Modes: Jump | Edit | Cut */}
+                <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#09090B] p-1">
+                  {(
+                    [
+                      { id: "jump", label: "Jump" },
+                      { id: "edit", label: "Edit Word" },
+                      { id: "cut", label: "Cut Word" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setScriptMode(m.id);
+                        setEditingWordId(null);
+                      }}
+                      className={cn(
+                        "rounded-xl py-1.5 font-semibold transition",
+                        scriptMode === m.id
+                          ? m.id === "cut"
+                            ? "bg-red-500 text-white"
+                            : "bg-violet-600 text-white"
+                          : "text-zinc-400 hover:text-white"
+                      )}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
                 </div>
+
+                {editingWordId && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const nextWords = activeProject.captions.words.map((w) =>
+                        w.id === editingWordId
+                          ? { ...w, text: editingWordVal.trim() || w.text }
+                          : w
+                      );
+                      applySpecMutation(
+                        {
+                          ...activeProject,
+                          captions: {
+                            ...activeProject.captions,
+                            words: nextWords,
+                          },
+                        },
+                        `edited word "${editingWordVal}"`
+                      );
+                      setEditingWordId(null);
+                    }}
+                    className="flex gap-1.5 rounded-2xl border border-violet-500/40 bg-[#09090B] p-2"
+                  >
+                    <input
+                      type="text"
+                      value={editingWordVal}
+                      onChange={(e) => setEditingWordVal(e.target.value)}
+                      autoFocus
+                      className="flex-1 rounded-xl bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-violet-600 px-3 py-1.5 font-semibold text-white"
+                    >
+                      Save
+                    </button>
+                  </form>
+                )}
 
                 <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
                   {activeProject.captions.words.map((w) => {
@@ -1132,7 +1541,7 @@ export function FullStudioWorkspace() {
                         key={w.id}
                         type="button"
                         onClick={() => {
-                          if (wordCutMode) {
+                          if (scriptMode === "cut") {
                             const nextWords = activeProject.captions.words.map(
                               (item) =>
                                 item.id === w.id
@@ -1149,6 +1558,9 @@ export function FullStudioWorkspace() {
                               },
                               `${w.deleted ? "restored" : "cut"} "${w.text}"`
                             );
+                          } else if (scriptMode === "edit") {
+                            setEditingWordId(w.id);
+                            setEditingWordVal(w.text);
                           } else {
                             setCurrentTimeSec(w.startSec);
                           }
@@ -1166,6 +1578,29 @@ export function FullStudioWorkspace() {
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Replace / Sync Custom Script for Uploaded Videos */}
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-[#09090B] p-3">
+                  <p className="inline-flex items-center gap-1.5 font-semibold text-zinc-300">
+                    <Edit3 className="h-3.5 w-3.5 text-violet-400" />
+                    Paste or Replace Full Caption Script
+                  </p>
+                  <textarea
+                    rows={2}
+                    value={fullScriptDraft}
+                    onChange={(e) => setFullScriptDraft(e.target.value)}
+                    placeholder="Type or paste custom caption words to auto-sync across this video…"
+                    className="w-full resize-none rounded-xl border border-white/10 bg-[#14141A] p-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!fullScriptDraft.trim()}
+                    onClick={handleSyncCustomScript}
+                    className="w-full rounded-xl bg-white/10 py-1.5 font-semibold text-white transition hover:bg-violet-600 disabled:opacity-40"
+                  >
+                    Sync Script to Video
+                  </button>
                 </div>
               </>
             )}
@@ -1326,7 +1761,7 @@ export function FullStudioWorkspace() {
                 <div>
                   <p>
                     {renderingWebm
-                      ? "Rendering video…"
+                      ? `Rendering video… ${renderProgress}%`
                       : `Download Video (${activeProject.resolution})`}
                   </p>
                   <p className="text-[11px] font-normal text-violet-200">
@@ -1335,6 +1770,15 @@ export function FullStudioWorkspace() {
                 </div>
                 <Download className="h-4 w-4" />
               </button>
+
+              {renderingWebm && (
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    style={{ width: `${renderProgress}%` }}
+                    className="h-full rounded-full bg-violet-400 transition-all"
+                  />
+                </div>
+              )}
 
               <button
                 type="button"

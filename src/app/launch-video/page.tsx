@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ChevronDown, Globe, Sparkles, X } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
@@ -46,13 +46,15 @@ export default function LaunchVideoPage() {
   const [playhead, setPlayhead] = useState(3.8);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const spec = extractBrandFromUrl(url, selectedStyle);
-  if (spec.launchConfig) {
-    spec.launchConfig.brandKit.mutedHex = customMutedHex;
-    if (spec.launchConfig.scenes[1]) {
-      spec.launchConfig.scenes[1].headline = customHeadline;
-    }
-  }
+  const spec = useMemo(
+    () =>
+      extractBrandFromUrl(url, selectedStyle, {
+        headlineOverride: customHeadline,
+        mutedHexOverride: customMutedHex,
+        stableId: true,
+      }),
+    [url, selectedStyle, customHeadline, customMutedHex]
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -72,13 +74,24 @@ export default function LaunchVideoPage() {
       const res = await fetch("/api/launch-video/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, styleId: chosen }),
+        body: JSON.stringify({
+          url,
+          styleId: chosen,
+          customHeadline,
+          customMutedHex,
+        }),
       });
       if (res.ok) {
         const data = await res.json();
         setActiveProject(data.projectSpec, true);
       } else {
-        setActiveProject(extractBrandFromUrl(url, chosen), true);
+        setActiveProject(
+          extractBrandFromUrl(url, chosen, {
+            headlineOverride: customHeadline,
+            mutedHexOverride: customMutedHex,
+          }),
+          true
+        );
       }
       router.push("/editor");
     } finally {
@@ -136,10 +149,9 @@ export default function LaunchVideoPage() {
             </button>
           </form>
 
-          {/* Sample quick-test domains */}
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-zinc-500">
             <span>Try sample:</span>
-            {["linear.app", "stripe.com", "vercel.com", "notion.so"].map((d) => (
+            {["linear.app", "stripe.com", "vercel.com", "figma.com"].map((d) => (
               <button
                 key={d}
                 type="button"
