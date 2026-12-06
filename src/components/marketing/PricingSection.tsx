@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Clock } from "lucide-react";
+import { Check } from "lucide-react";
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn } from "@/lib/utils";
 
@@ -71,35 +71,16 @@ export function PricingSection() {
   const router = useRouter();
   const { upgradePlan } = useStudioStore();
   const [yearly, setYearly] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(7200);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setSecondsLeft((s) => (s > 0 ? s - 1 : 7200));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const hh = String(Math.floor(secondsLeft / 3600)).padStart(2, "0");
-  const mm = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
-
   return (
     <section id="pricing" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <div className="text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1 text-xs font-medium text-[#111111] shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
-          <Clock className="h-3.5 w-3.5 text-[#D9232E]" />
-          <span>
-            50% OFF · <span className="font-mono">{hh}:{mm}:{ss}</span>
-          </span>
-        </span>
+        <span className="inline-flex rounded-full border border-black/10 bg-white px-3.5 py-1 text-xs font-medium text-[#111111]">Demo plans · Checkout not connected</span>
 
         <h2 className="mt-4 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[54px]">
           Simple, transparent <span className="font-normal">(pricing)</span>
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-sm text-[#111111]/60 sm:text-[15.5px]">
-          Every plan includes Full Auto Editing, 90+ language captions, motion
-          graphics, AI visuals, and AI launch videos.
+          Explore the sample plan settings. No payment or real subscription is created in this prototype.
         </p>
 
         {/* Billing Cycle Toggle */}
@@ -274,7 +255,7 @@ export function PricingSection() {
                     : "bg-[#111111] text-white hover:bg-[#27272A]"
                 )}
               >
-                Get Started
+                Try demo plan
               </button>
             </div>
           );

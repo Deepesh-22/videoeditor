@@ -37,7 +37,7 @@ export async function createUploadProject(file: File, creatorName: string): Prom
       durationSec: metadata.duration,
       displayDuration: formatTimecode(metadata.duration),
       aspectRatio: metadata.width > metadata.height ? "16:9" : "9:16",
-      resolution: "1080p",
+      resolution: "720p",
       exportFormat: "WebM",
       silencesRemoved: false,
       hookOptimized: false,

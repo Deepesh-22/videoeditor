@@ -12,7 +12,6 @@ export default function SignupPage() {
   const { signInDemo } = useStudioStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,10 +33,10 @@ export default function SignupPage() {
         <HeavenClipLogo size={28} variant="light" />
 
         <h1 className="mt-6 text-2xl font-medium tracking-[-0.035em] text-[#111111]">
-          Create your <span className="font-normal">(account)</span>
+          Start the <span className="font-normal">(demo)</span>
         </h1>
         <p className="mt-1 text-xs text-[#111111]/55">
-          Start editing short-form videos and launch videos with AI.
+          Demo access only: this does not create an account or connect Google sign-in.
         </p>
 
         <form onSubmit={handleSignup} className="mt-6 space-y-4">
@@ -69,47 +68,16 @@ export default function SignupPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#111111]/65">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a password"
-              className="mt-1.5 w-full rounded-2xl border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/35 focus:border-[#111111] focus:bg-white focus:outline-none"
-            />
-          </div>
-
           <button
             type="submit"
             className="w-full rounded-full bg-[#111111] py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
           >
-            Sign up
+            Continue to demo
           </button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-[#111111]/40">
-          <div className="h-px flex-1 bg-black/10" />
-          <span>or</span>
-          <div className="h-px flex-1 bg-black/10" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            signInDemo("Creator", "google@heavenclip.com", "Starter");
-            router.push("/editor");
-          }}
-          className="w-full rounded-full border border-black/12 bg-[#F7F7F5] py-2.5 text-xs font-medium text-[#111111] transition hover:bg-black/[0.06]"
-        >
-          Continue with Google
-        </button>
-
         <p className="mt-4 text-center text-[11px] text-[#111111]/45">
-          By signing up you agree to our{" "}
+          See our{" "}
           <Link href="/terms" className="underline hover:text-[#111111]">
             Terms
           </Link>{" "}
@@ -121,12 +89,12 @@ export default function SignupPage() {
         </p>
 
         <p className="mt-4 text-center text-xs text-[#111111]/55">
-          Already have an account?{" "}
+          Returning to the demo?{" "}
           <Link
             href="/login"
             className="font-semibold text-[#111111] underline underline-offset-4 hover:opacity-75"
           >
-            Sign in
+            Continue
           </Link>
         </p>
       </div>

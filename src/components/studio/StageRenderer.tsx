@@ -37,7 +37,7 @@ export function StageRenderer({
     )
       return;
     vid.muted = isMuted;
-    if (Math.abs(vid.currentTime - currentTimeSec) > 0.28) {
+    if (Math.abs(vid.currentTime - currentTimeSec) > 0.08) {
       vid.currentTime = currentTimeSec;
     }
     if (isPlaying && vid.paused) {

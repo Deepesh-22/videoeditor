@@ -1,5 +1,7 @@
+import { toEditedTime } from "./timeline";
+
 export type AspectRatioOption = "9:16" | "16:9";
-export type ResolutionOption = "1080p" | "4K";
+export type ResolutionOption = "720p" | "1080p" | "4K";
 export type FpsOption = 30 | 60;
 export type ColorGradePreset =
   | "neutral"
@@ -845,8 +847,8 @@ export function exportSpecToSrt(spec: ProjectSpec): string {
   for (let i = 0; i < activeWords.length; i += groupSize) {
     const chunk = activeWords.slice(i, i + groupSize);
     if (!chunk.length) continue;
-    const start = toSrtTime(chunk[0].startSec);
-    const end = toSrtTime(chunk[chunk.length - 1].endSec);
+    const start = toSrtTime(toEditedTime(spec, chunk[0].startSec));
+    const end = toSrtTime(toEditedTime(spec, chunk[chunk.length - 1].endSec));
     const text = chunk.map((w) => w.text).join(" ");
     blocks.push(`${index++}\n${start} --> ${end}\n${text}\n`);
   }

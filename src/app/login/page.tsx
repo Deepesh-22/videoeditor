@@ -11,7 +11,6 @@ export default function LoginPage() {
   const router = useRouter();
   const { signInDemo } = useStudioStore();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,10 +33,10 @@ export default function LoginPage() {
         <HeavenClipLogo size={28} variant="light" />
 
         <h1 className="mt-6 text-2xl font-medium tracking-[-0.035em] text-[#111111]">
-          Sign in to <span className="font-normal">(continue)</span>
+          Enter the <span className="font-normal">(demo)</span>
         </h1>
         <p className="mt-1 text-xs text-[#111111]/55">
-          Welcome back. Sign in to start editing.
+          Demo access only: no account authentication is connected. Do not enter a password.
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -55,60 +54,21 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-[#111111]/65">
-                Password
-              </label>
-              <Link
-                href="/forgot-password"
-                className="text-xs font-medium text-[#111111] underline underline-offset-4 hover:opacity-70"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1.5 w-full rounded-2xl border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/35 focus:border-[#111111] focus:bg-white focus:outline-none"
-            />
-          </div>
-
           <button
             type="submit"
             className="w-full rounded-full bg-[#111111] py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
           >
-            Sign In
+            Continue to demo
           </button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-[#111111]/40">
-          <div className="h-px flex-1 bg-black/10" />
-          <span>or</span>
-          <div className="h-px flex-1 bg-black/10" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            signInDemo("Creator", "google@heavenclip.com", "Creator");
-            router.push("/editor");
-          }}
-          className="w-full rounded-full border border-black/12 bg-[#F7F7F5] py-2.5 text-xs font-medium text-[#111111] transition hover:bg-black/[0.06]"
-        >
-          Continue with Google
-        </button>
-
         <p className="mt-6 text-center text-xs text-[#111111]/55">
-          Don’t have an account?{" "}
+          New to the demo?{" "}
           <Link
             href="/signup"
             className="font-semibold text-[#111111] underline underline-offset-4 hover:opacity-75"
           >
-            Sign up
+            Get started
           </Link>
         </p>
       </div>

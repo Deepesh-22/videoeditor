@@ -33,8 +33,7 @@ export default function DashboardPage() {
               Welcome, <span className="font-normal">({user.name})</span>
             </h1>
             <p className="mt-1.5 text-sm text-[#111111]/60">
-              Start a new AI video edit or create a branded launch video from
-              your website link.
+              Demo dashboard: plan changes and credits are local only; no payment or subscription is created.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-2.5">

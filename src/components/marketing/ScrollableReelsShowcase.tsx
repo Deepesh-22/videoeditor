@@ -264,7 +264,7 @@ export function ScrollableReelsShowcase() {
 
           el.style.opacity = edgeFade.toFixed(3);
           el.style.pointerEvents = edgeFade > 0.25 ? "auto" : "none";
-          el.style.zIndex = String(Math.round(100 + translateZ));
+          el.style.zIndex = String(Math.round(300 + translateZ));
           el.style.transform = `translate3d(${relX.toFixed(
             1
           )}px, ${translateY.toFixed(1)}px, ${translateZ.toFixed(
@@ -364,7 +364,7 @@ export function ScrollableReelsShowcase() {
 
         <div
           style={{ transformStyle: "preserve-3d" }}
-          className="relative flex h-full w-full items-center justify-center"
+          className="pointer-events-none relative flex h-full w-full items-center justify-center"
         >
           {VIRTUAL_CARDS.map((item, idx) => (
             <button

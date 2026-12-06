@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Mail, MessageSquare } from "lucide-react";
+import { Mail, MessageSquare } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
@@ -9,25 +9,13 @@ export default function ContactPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [ticket, setTicket] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const [opened, setOpened] = useState(false);
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSending(true);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setTicket(data.ticketId);
-      }
-    } finally {
-      setSending(false);
-    }
+    const subject = encodeURIComponent(`HeavenClip enquiry from ${name}`);
+    const body = encodeURIComponent(`${message}\n\nFrom: ${name} (${email})`);
+    setOpened(true);
+    window.location.href = `mailto:contact@heavenclip.com?subject=${subject}&body=${body}`;
   };
 
   return (
@@ -81,26 +69,15 @@ export default function ContactPage() {
           </div>
 
           <div className="rounded-[28px] border border-black/[0.08] bg-white p-7 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] md:col-span-7">
-            {ticket ? (
-              <div className="flex h-full flex-col items-center justify-center py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-white">
-                  <Check className="h-6 w-6" />
-                </div>
-                <h2 className="mt-4 text-xl font-medium tracking-[-0.03em] text-[#111111]">
-                  Message sent ({ticket})
-                </h2>
-                <p className="mt-1 text-sm text-[#111111]/60">
-                  We will reply to {email} under 24 hours.
-                </p>
-              </div>
-            ) : (
+            <>
+              {opened && <p role="status" className="mb-4 rounded-2xl bg-[#F7F7F5] p-3 text-sm text-[#111111]/70">Your email app should open with a draft. Send it there; the website has not sent a message.</p>}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <h2 className="text-xl font-medium tracking-[-0.03em] text-[#111111]">
                     Send a message
                   </h2>
                   <p className="mt-1 text-xs text-[#111111]/55">
-                    Fill out the form below with your details and message.
+                    This opens a draft in your email app; send it there.
                   </p>
                 </div>
 
@@ -154,13 +131,12 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  disabled={sending}
                   className="w-full rounded-full bg-[#111111] py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
                 >
-                  {sending ? "Sending…" : "Send message"}
+                  Open email draft
                 </button>
               </form>
-            )}
+            </>
           </div>
         </div>
       </main>

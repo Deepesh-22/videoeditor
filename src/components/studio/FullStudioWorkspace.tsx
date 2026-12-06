@@ -40,6 +40,8 @@ import { LAUNCH_STYLE_PRESETS, extractBrandFromUrl } from "@/lib/launch-styles";
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn, formatTimecode } from "@/lib/utils";
 import { createUploadProject } from "@/lib/upload-project";
+import { detectSilence, getRemovedRanges, nextPlayableTime } from "@/lib/timeline";
+import { ArrayBufferTarget, Muxer } from "webm-muxer";
 
 type CustomizerTab = "captions" | "visuals" | "transcript" | "launch";
 type ScriptClickMode = "jump" | "edit" | "cut";
@@ -86,9 +88,12 @@ export function FullStudioWorkspace() {
   const [editingWordVal, setEditingWordVal] = useState("");
   const [fullScriptDraft, setFullScriptDraft] = useState("");
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [analysingAudio, setAnalysingAudio] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [renderingWebm, setRenderingWebm] = useState(false);
-  const [renderProgress, setRenderProgress] = useState(0);
+  const cancelExportRef = useRef(false);
+  const progressLabelRef = useRef<HTMLSpanElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const [exportDoneMsg, setExportDoneMsg] = useState<string | null>(null);
   const [newGraphicTitle, setNewGraphicTitle] = useState("10× Faster Edits");
   const [newGraphicType, setNewGraphicType] =
@@ -114,14 +119,7 @@ export function FullStudioWorkspace() {
       let nextTime = useStudioStore.getState().currentTimeSec + dt;
       const spec = useStudioStore.getState().activeProject;
 
-      if (!rawCompare && spec.silencesRemoved) {
-        const hitSilence = spec.segments.find(
-          (s) => s.isSilence && !s.kept && nextTime >= s.startSec && nextTime < s.endSec
-        );
-        if (hitSilence) {
-          nextTime = hitSilence.endSec + 0.02;
-        }
-      }
+      if (!rawCompare) nextTime = nextPlayableTime(spec, nextTime);
 
       if (nextTime >= spec.durationSec) {
         nextTime = 0;
@@ -154,7 +152,7 @@ export function FullStudioWorkspace() {
     setChatInput("");
     addUserMessage(clean);
     if (activeProject.sourceMedia.kind === "uploaded_video" && /transcrib|caption|subtitl|silence|pause|hinglish|hindi|spanish|french|language|full auto/i.test(clean)) {
-      setUploadError("Automatic transcription, translation and silence detection are not available. Add your own caption script in the Script tab.");
+      setUploadError("Use Remove silences to analyse quiet audio, or add captions in the Script tab. Automatic transcription and translation are not available.");
       return;
     }
     setUploadError(null);
@@ -242,26 +240,35 @@ export function FullStudioWorkspace() {
 
   // Real-time canvas export of the available video, captions, graphics, and audio.
   const handleBrowserVideoExport = async () => {
+    cancelExportRef.current = false;
     setRenderingWebm(true);
-    setRenderProgress(0);
     setExportDoneMsg(null);
     setIsPlaying(false);
     let exportVid: HTMLVideoElement | null = null;
     let audioContext: AudioContext | null = null;
-    let stream: MediaStream | null = null;
-    let recorder: MediaRecorder | null = null;
+    let videoEncoder: VideoEncoder | null = null;
+    let audioEncoder: AudioEncoder | null = null;
 
     try {
-      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported("video/webm")) {
-        throw new Error("WebM export is not supported in this browser. Try Chrome or Edge.");
+      if (typeof VideoEncoder === "undefined" || typeof AudioEncoder === "undefined") {
+        throw new Error("Frame-by-frame WebM export requires WebCodecs. Try a recent version of Chrome or Edge.");
       }
       const canvas = document.createElement("canvas");
       const isVertical = activeProject.aspectRatio === "9:16";
-      const is4K = activeProject.resolution === "4K";
-      canvas.width = isVertical ? (is4K ? 2160 : 1080) : is4K ? 3840 : 1920;
-      canvas.height = isVertical ? (is4K ? 3840 : 1920) : is4K ? 2160 : 1080;
+      const shortSide = activeProject.resolution === "4K" ? 2160 : activeProject.resolution === "1080p" ? 1080 : 720;
+      const longSide = Math.round(shortSide * 16 / 9);
+      canvas.width = isVertical ? shortSide : longSide;
+      canvas.height = isVertical ? longSide : shortSide;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas unavailable");
+      // Apply expensive filters on a smaller working surface before scaling to
+      // the output. This keeps real-time recording viable on slower browsers.
+      const workCanvas = document.createElement("canvas");
+      const workingScale = Math.min(1, 540 / Math.min(canvas.width, canvas.height));
+      workCanvas.width = Math.round(canvas.width * workingScale);
+      workCanvas.height = Math.round(canvas.height * workingScale);
+      const workCtx = workCanvas.getContext("2d");
+      if (!workCtx) throw new Error("Canvas unavailable");
 
       // Prepare hidden <video> element if exporting a real user-uploaded video
       if (activeProject.sourceMedia.kind === "uploaded_video" && !activeProject.sourceMedia.videoUrl) {
@@ -281,6 +288,13 @@ export function FullStudioWorkspace() {
           exportVid.onerror = () => reject(new Error("Could not read the source video. Please upload it again."));
           exportVid.load();
         });
+        // Upscaling a low-resolution source before filtering only wastes work.
+        const sourceShortEdge = Math.min(exportVid.videoWidth, exportVid.videoHeight);
+        if (sourceShortEdge < Math.min(workCanvas.width, workCanvas.height)) {
+          const scale = sourceShortEdge / Math.min(workCanvas.width, workCanvas.height);
+          workCanvas.width = Math.max(1, Math.round(workCanvas.width * scale));
+          workCanvas.height = Math.max(1, Math.round(workCanvas.height * scale));
+        }
       }
 
       // Prepare creator portrait image if exporting a sample creator reel
@@ -296,50 +310,95 @@ export function FullStudioWorkspace() {
         });
       }
 
-      if (!canvas.captureStream) throw new Error("Video export is not supported in this browser.");
-      stream = canvas.captureStream(30);
-      if (exportVid) {
-        // Route the original sound into the recording without playing it through speakers.
-        audioContext = new AudioContext();
-        const source = audioContext.createMediaElementSource(exportVid);
-        const destination = audioContext.createMediaStreamDestination();
-        source.connect(destination);
-        destination.stream.getAudioTracks().forEach((track) => stream!.addTrack(track));
-        await audioContext.resume();
+      const cuts = getRemovedRanges(activeProject);
+      const kept: { start: number; end: number }[] = [];
+      let cursor = 0;
+      for (const cut of cuts) {
+        if (cut.startSec > cursor) kept.push({ start: cursor, end: cut.startSec });
+        cursor = Math.max(cursor, cut.endSec);
       }
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm";
-      recorder = new MediaRecorder(stream, { mimeType });
-      const chunks: BlobPart[] = [];
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunks.push(ev.data);
-      };
+      if (cursor < activeProject.durationSec) kept.push({ start: cursor, end: activeProject.durationSec });
+      const outputDuration = kept.reduce((sum, range) => sum + range.end - range.start, 0);
+      if (outputDuration < 0.05) throw new Error("The edits remove the entire video.");
 
-      const donePromise = new Promise<Blob>((resolve, reject) => {
-        recorder!.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
-        recorder!.onerror = () => reject(new Error("The browser could not record this video."));
+      let decodedAudio: AudioBuffer | null = null;
+      if (exportVid && activeProject.sourceMedia.videoUrl) {
+        // Audio is decoded locally. Do not silently drop it if the browser
+        // cannot decode a video that contains an audio track.
+        const capture = exportVid as HTMLVideoElement & { captureStream?: () => MediaStream };
+        const probe = capture.captureStream?.();
+        const hasAudio = probe ? probe.getAudioTracks().length > 0 : true;
+        probe?.getTracks().forEach(track => track.stop());
+        if (hasAudio) {
+          audioContext = new AudioContext({ sampleRate: 48000 });
+          const response = await fetch(activeProject.sourceMedia.videoUrl);
+          if (!response.ok) throw new Error("Could not read source audio.");
+          try { decodedAudio = await audioContext.decodeAudioData(await response.arrayBuffer()); }
+          catch { throw new Error("This browser could not decode the source audio for export."); }
+        }
+      }
+
+      const target = new ArrayBufferTarget();
+      const channels = decodedAudio ? Math.min(2, decodedAudio.numberOfChannels) : 0;
+      const muxer = new Muxer({
+        target,
+        video: { codec: "V_VP8", width: canvas.width, height: canvas.height, frameRate: 30 },
+        ...(decodedAudio ? { audio: { codec: "A_OPUS", numberOfChannels: channels, sampleRate: decodedAudio.sampleRate } } : {}),
+        firstTimestampBehavior: "offset",
       });
+      let encodeError: Error | null = null;
+      videoEncoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: error => { encodeError = error; } });
+      const videoConfig: VideoEncoderConfig = { codec: "vp8", width: canvas.width, height: canvas.height, bitrate: isVertical ? 4_000_000 : 5_000_000, framerate: 30 };
+      if (!(await VideoEncoder.isConfigSupported(videoConfig)).supported) throw new Error("This browser cannot encode the selected video resolution.");
+      videoEncoder.configure(videoConfig);
 
-      recorder.start();
-
-      const exportDuration = activeProject.durationSec;
-      const scaleFactor = canvas.width / 720;
-      let f = 0;
-      const started = performance.now();
-      if (exportVid) await exportVid.play();
-
-      while (true) {
-        let t = exportVid ? exportVid.currentTime : (performance.now() - started) / 1000;
-        if (t >= exportDuration || exportVid?.ended) break;
-        if (activeProject.silencesRemoved) {
-          const hit = activeProject.segments.find(
-            (s) => s.isSilence && !s.kept && t >= s.startSec && t < s.endSec
-          );
-          if (hit) {
-            t = Math.min(exportDuration, hit.endSec + 0.02);
-            if (exportVid) exportVid.currentTime = t;
+      if (decodedAudio) {
+        const rate = decodedAudio.sampleRate;
+        const config: AudioEncoderConfig = { codec: "opus", sampleRate: rate, numberOfChannels: channels, bitrate: 128_000 };
+        if (!(await AudioEncoder.isConfigSupported(config)).supported) throw new Error("This browser cannot encode the source audio.");
+        audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: error => { encodeError = error; } });
+        audioEncoder.configure(config);
+        let audioFrames = 0;
+        for (const range of kept) {
+          const first = Math.round(range.start * rate);
+          const last = Math.round(range.end * rate);
+          for (let offset = first; offset < last; offset += 960) {
+            if (cancelExportRef.current) throw new Error("Export cancelled.");
+            const count = Math.min(960, last - offset);
+            const samples = new Float32Array(count * channels);
+            for (let ch = 0; ch < channels; ch++) {
+              const source = decodedAudio.getChannelData(ch);
+              samples.set(source.subarray(Math.min(offset, source.length), Math.min(offset + count, source.length)), ch * count);
+            }
+            const audioData = new AudioData({ format: "f32-planar", sampleRate: rate, numberOfFrames: count, numberOfChannels: channels, timestamp: Math.round(audioFrames * 1_000_000 / rate), data: samples });
+            try { audioEncoder.encode(audioData); } finally { audioData.close(); }
+            audioFrames += count;
+            if (audioEncoder.encodeQueueSize > 32) await audioEncoder.flush();
           }
+        }
+        await audioEncoder.flush();
+      }
+
+      const scaleFactor = canvas.width / 720;
+      const totalFrames = Math.ceil(outputDuration * 30);
+      for (let f = 0; f < totalFrames; f++) {
+        if (cancelExportRef.current) throw new Error("Export cancelled.");
+        const outputTime = f / 30;
+        let remainder = outputTime;
+        let t = kept[kept.length - 1].end;
+        for (const range of kept) {
+          const length = range.end - range.start;
+          if (remainder < length) { t = range.start + remainder; break; }
+          remainder -= length;
+        }
+        if (exportVid && Math.abs(exportVid.currentTime - t) > 0.001) {
+          const video = exportVid;
+          await new Promise<void>((resolve, reject) => {
+            const timer = window.setTimeout(() => { video.removeEventListener("seeked", done); reject(new Error("Timed out seeking the source video.")); }, 10000);
+            const done = () => { window.clearTimeout(timer); resolve(); };
+            video.addEventListener("seeked", done, { once: true });
+            video.currentTime = Math.min(t, Math.max(0, activeProject.durationSec - 0.001));
+          });
         }
 
         ctx.save();
@@ -353,7 +412,7 @@ export function FullStudioWorkspace() {
         } else if (activeProject.fx.warmth < 0) {
           filterParts.push(`hue-rotate(${activeProject.fx.warmth * 1.4}deg)`);
         }
-        ctx.filter = filterParts.join(" ");
+        ctx.filter = activeProject.sourceMedia.kind === "uploaded_video" ? "none" : filterParts.join(" ");
 
         // Auto-zoom transform
         const activeZoom = activeProject.zoomKeyframes.find(
@@ -372,7 +431,13 @@ export function FullStudioWorkspace() {
           const targetRatio = canvas.width / canvas.height;
           const cropW = sourceRatio > targetRatio ? exportVid.videoHeight * targetRatio : exportVid.videoWidth;
           const cropH = sourceRatio > targetRatio ? exportVid.videoHeight : exportVid.videoWidth / targetRatio;
-          ctx.drawImage(exportVid, (exportVid.videoWidth - cropW) / 2, (exportVid.videoHeight - cropH) / 2, cropW, cropH, 0, 0, canvas.width, canvas.height);
+          if (activeProject.fx.colorPreset === "neutral") {
+            ctx.drawImage(exportVid, (exportVid.videoWidth - cropW) / 2, (exportVid.videoHeight - cropH) / 2, cropW, cropH, 0, 0, canvas.width, canvas.height);
+          } else {
+            workCtx.filter = filterParts.join(" ");
+            workCtx.drawImage(exportVid, (exportVid.videoWidth - cropW) / 2, (exportVid.videoHeight - cropH) / 2, cropW, cropH, 0, 0, workCanvas.width, workCanvas.height);
+            ctx.drawImage(workCanvas, 0, 0, canvas.width, canvas.height);
+          }
         } else if (
           activeProject.mode === "launch_video" &&
           activeProject.launchConfig
@@ -440,7 +505,23 @@ export function FullStudioWorkspace() {
         }
         ctx.restore();
 
-        // 2. Motion Graphics Overlay
+        // 2. Decorative visual cards (not generated footage).
+        const activeVisual = activeProject.brollVisuals.find(v => t >= v.startSec && t <= v.endSec);
+        if (activeVisual) {
+          const x = canvas.width * 0.42, y = canvas.height * 0.12;
+          const width = canvas.width * 0.53, height = 100 * scaleFactor;
+          const gradient = ctx.createLinearGradient(x, y, x + width, y + height);
+          gradient.addColorStop(0, activeVisual.gradientFrom);
+          gradient.addColorStop(1, activeVisual.gradientTo);
+          ctx.fillStyle = gradient; ctx.fillRect(x, y, width, height);
+          ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+          ctx.font = `bold ${Math.round(19 * scaleFactor)}px sans-serif`;
+          ctx.fillText("VISUAL CARD", x + 12 * scaleFactor, y + 30 * scaleFactor);
+          ctx.font = `bold ${Math.round(24 * scaleFactor)}px sans-serif`;
+          ctx.fillText(activeVisual.title.slice(0, 32), x + 12 * scaleFactor, y + 68 * scaleFactor, width - 24 * scaleFactor);
+        }
+
+        // 3. Motion Graphics Overlay
         const activeMg = activeProject.motionGraphics.find(
           (m) => t >= m.startSec && t <= m.endSec
         );
@@ -472,29 +553,47 @@ export function FullStudioWorkspace() {
           for (let i = 0; i < words.length; i += perLine) {
             const slice = words.slice(i, i + perLine);
             if (t >= slice[0].startSec && t <= slice[slice.length - 1].endSec + 0.25) {
-              const lineText = slice.map((w) => w.text).join(" ");
               const capY = (activeProject.captions.positionY / 100) * canvas.height;
-              ctx.textAlign = "center";
-              ctx.font = `800 ${Math.round(42 * scaleFactor)}px sans-serif`;
-              ctx.fillStyle = "rgba(0,0,0,0.65)";
-              ctx.fillText(lineText.toUpperCase(), canvas.width / 2 + 2, capY + 2);
-              ctx.fillStyle = activeProject.captions.highlightColor || "#FACC15";
-              ctx.fillText(lineText.toUpperCase(), canvas.width / 2, capY);
+              const style = activeProject.captions.style;
+              const labels = slice.map(w => style === "hormozi_pop" ? w.text.toUpperCase() : w.text);
+              ctx.textAlign = "left";
+              ctx.font = `${style === "minimal_clean" ? 500 : 800} ${Math.round(42 * scaleFactor)}px sans-serif`;
+              const gap = 12 * scaleFactor;
+              const widths = labels.map(label => ctx.measureText(label).width);
+              const lineWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (labels.length - 1);
+              let x = (canvas.width - lineWidth) / 2;
+              if (style === "glass_pill" || style === "minimal_clean") {
+                ctx.fillStyle = style === "glass_pill" ? "rgba(0,0,0,0.72)" : "rgba(0,0,0,0.45)";
+                ctx.fillRect(x - 12 * scaleFactor, capY - 43 * scaleFactor, lineWidth + 24 * scaleFactor, 56 * scaleFactor);
+              }
+              labels.forEach((label, index) => {
+                ctx.lineWidth = 4 * scaleFactor;
+                ctx.strokeStyle = "rgba(0,0,0,0.75)";
+                ctx.strokeText(label, x, capY);
+                ctx.fillStyle = t >= slice[index].startSec && t <= slice[index].endSec + 0.08
+                  ? activeProject.captions.highlightColor : activeProject.captions.primaryColor;
+                ctx.fillText(label, x, capY);
+                x += widths[index] + gap;
+              });
               break;
             }
           }
         }
 
-        setRenderProgress(Math.min(99, Math.round((t / exportDuration) * 100)));
-        f++;
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const frame = new VideoFrame(canvas, { timestamp: Math.round(f * 1_000_000 / 30), duration: Math.round(1_000_000 / 30) });
+        try { videoEncoder.encode(frame, { keyFrame: f % 60 === 0 }); } finally { frame.close(); }
+        if (videoEncoder.encodeQueueSize > 4) await videoEncoder.flush();
+        if (encodeError) throw encodeError;
+        const percent = Math.min(99, Math.round((f + 1) / totalFrames * 100));
+        if (progressLabelRef.current) progressLabelRef.current.textContent = `${percent}%`;
+        if (progressBarRef.current) progressBarRef.current.style.width = `${percent}%`;
       }
-
-      recorder.stop();
-      const blob = await donePromise;
-      if (!blob.size) throw new Error("The browser produced an empty recording.");
+      await videoEncoder.flush();
+      if (encodeError) throw encodeError;
+      muxer.finalize();
+      const blob = new Blob([target.buffer], { type: "video/webm" });
+      if (blob.size < 1024) throw new Error("The browser produced an empty recording. Try a different browser or quality.");
       spendCredits(25);
-      setRenderProgress(100);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -507,27 +606,46 @@ export function FullStudioWorkspace() {
     } catch (error) {
       setExportDoneMsg(error instanceof Error ? `Export failed: ${error.message}` : "Export failed. Please try again.");
     } finally {
-      if (recorder && recorder.state !== "inactive") recorder.stop();
+      if (videoEncoder && videoEncoder.state !== "closed") videoEncoder.close();
+      if (audioEncoder && audioEncoder.state !== "closed") audioEncoder.close();
       if (exportVid) { exportVid.pause(); exportVid.removeAttribute("src"); exportVid.load(); }
-      stream?.getTracks().forEach((track) => track.stop());
       if (audioContext) void audioContext.close();
       setRenderingWebm(false);
     }
   };
 
   // All 6 HeavenClip 1-Click AI Toggles
-  const toggleSilences = () => {
+  const toggleSilences = async () => {
     const nextVal = !activeProject.silencesRemoved;
-    applySpecMutation(
-      {
-        ...activeProject,
-        silencesRemoved: nextVal,
-        segments: activeProject.segments.map((s) =>
-          s.isSilence ? { ...s, kept: !nextVal } : s
-        ),
-      },
-      nextVal ? "removed silences" : "restored silences"
-    );
+    if (nextVal && activeProject.sourceMedia.kind === "uploaded_video" && !activeProject.segments.some(s => s.isSilence)) {
+      setAnalysingAudio(true);
+      setUploadError(null);
+      let context: AudioContext | null = null;
+      try {
+        if (!activeProject.sourceMedia.videoUrl) throw new Error("Upload the video again before analysing audio.");
+        const response = await fetch(activeProject.sourceMedia.videoUrl);
+        if (!response.ok) throw new Error("Could not read the uploaded video.");
+        context = new AudioContext();
+        const audio = await context.decodeAudioData(await response.arrayBuffer());
+        const channels = Array.from({length: audio.numberOfChannels}, (_, i) => audio.getChannelData(i));
+        const segments = detectSilence(channels, audio.sampleRate, activeProject.durationSec);
+        if (!segments.some(s => s.isSilence)) {
+          setUploadError("No quiet intervals longer than half a second were found.");
+          return;
+        }
+        if (useStudioStore.getState().activeProject.id !== activeProject.id) return;
+        applySpecMutation({ ...activeProject, silencesRemoved: true, segments }, "removed detected quiet intervals");
+      } catch (error) {
+        setUploadError(error instanceof Error ? `Could not analyse audio: ${error.message}` : "Could not analyse this video's audio in your browser.");
+      } finally {
+        if (context) void context.close();
+        setAnalysingAudio(false);
+      }
+      return;
+    }
+    applySpecMutation({ ...activeProject, silencesRemoved: nextVal,
+      segments: activeProject.segments.map(s => s.isSilence ? { ...s, kept: !nextVal } : s),
+    }, nextVal ? "removed silences" : "restored silences");
   };
 
   const toggleCaptions = () => {
@@ -771,7 +889,7 @@ export function FullStudioWorkspace() {
       </header>
 
       {uploadError && <div role="alert" className="mx-4 mt-3 rounded-2xl bg-red-50 p-3 text-sm text-red-800">{uploadError}</div>}
-      {activeProject.sourceMedia.kind === "uploaded_video" && <div className="mx-4 mt-3 rounded-2xl bg-white p-3 text-xs text-[#111111]/70">Your video stays in this browser session. Add captions manually in Script; automatic transcription, translation and silence detection are not available. AI visuals are preview-only. Export before refreshing or closing this tab.</div>}
+      {activeProject.sourceMedia.kind === "uploaded_video" && <div className="mx-4 mt-3 rounded-2xl bg-white p-3 text-xs text-[#111111]/70">Your video stays in this browser session. Add captions manually in Script; automatic transcription and translation are not available. Remove silences analyses quiet audio locally. Visual cards are decorative, not generated footage. Export before refreshing or closing this tab.</div>}
       {/* CLEAN 3-COLUMN WORKSPACE */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
         {/* LEFT COLUMN: ALL 6 HEAVENCLIP 1-CLICK AI OPTIONS + CHAT */}
@@ -788,11 +906,11 @@ export function FullStudioWorkspace() {
             {activeProject.mode !== "launch_video" && (
               <div className="mt-3 flex flex-wrap gap-1.5 border-b border-black/[0.08] pb-3.5">
                 {[
-                  ...(activeProject.sourceMedia.kind === "uploaded_video" ? [] : [{
-                    label: "Remove silences",
+                  {
+                    label: analysingAudio ? "Analysing audio…" : "Remove silences",
                     active: activeProject.silencesRemoved,
                     onClick: toggleSilences,
-                  }]),
+                  },
                   {
                     label: "Captions",
                     active: activeProject.captions.enabled,
@@ -823,6 +941,7 @@ export function FullStudioWorkspace() {
                     key={sw.label}
                     type="button"
                     onClick={sw.onClick}
+                    disabled={analysingAudio}
                     className={cn(
                       "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                       sw.active
@@ -983,6 +1102,22 @@ export function FullStudioWorkspace() {
           {/* Simple Play/Pause + Audio Toggle + Single-Bar Scrubber */}
           <div className="w-full space-y-2.5 border-t border-black/[0.08] pt-3">
             <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Video position"
+              aria-valuemin={0}
+              aria-valuemax={activeProject.durationSec}
+              aria-valuenow={currentTimeSec}
+              aria-valuetext={formatTimecode(currentTimeSec)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setCurrentTimeSec(Math.max(0, Math.min(activeProject.durationSec, currentTimeSec + (e.key === "ArrowRight" ? 1 : -1))));
+                } else if (e.key === "Home" || e.key === "End") {
+                  e.preventDefault();
+                  setCurrentTimeSec(e.key === "Home" ? 0 : activeProject.durationSec);
+                }
+              }}
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const ratio = Math.max(
@@ -1454,13 +1589,14 @@ export function FullStudioWorkspace() {
 
             {tab === "transcript" && (
               <>
-                {/* 3 Clear Script Modes: Jump | Edit | Cut */}
+                <p className="text-[#111111]/60">Cut Interval removes the time assigned to a caption word from playback and export. Manually entered words are evenly spaced, not speech-aligned.</p>
+                {/* Script modes */}
                 <div className="grid grid-cols-3 gap-1 rounded-2xl border border-black/10 bg-[#F7F7F5] p-1">
                   {(
                     [
                       { id: "jump", label: "Jump" },
                       { id: "edit", label: "Edit Word" },
-                      { id: "cut", label: "Hide Word" },
+                      { id: "cut", label: "Cut Interval" },
                     ] as const
                   ).map((m) => (
                     <button
@@ -1547,7 +1683,7 @@ export function FullStudioWorkspace() {
                                   words: nextWords,
                                 },
                               },
-                              `${w.deleted ? "restored" : "hid"} caption "${w.text}"`
+                              `${w.deleted ? "restored" : "cut"} interval for "${w.text}"`
                             );
                           } else if (scriptMode === "edit") {
                             setEditingWordId(w.id);
@@ -1716,15 +1852,16 @@ export function FullStudioWorkspace() {
             </div>
 
             <p className="mt-1 text-xs text-[#111111]/55">
-              WebM export runs in real time; keep this tab open. Uploaded video audio is included; sample reels are still-image demonstrations. AI visuals are preview-only, and captions and graphics may look different from the preview.
+              WebM export encodes frame by frame; keep this tab open. Sample reels are still-image demonstrations. Visual cards are decorative, not generated footage. Filtered footage may be downsampled and overlays may look different from the preview.
             </p>
 
             {/* Quality Picker */}
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {(["1080p", "4K"] as const).map((res) => (
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {(["720p", "1080p", "4K"] as const).map((res) => (
                 <button
                   key={res}
                   type="button"
+                  disabled={renderingWebm}
                   onClick={() =>
                     applySpecMutation(
                       { ...activeProject, resolution: res },
@@ -1738,7 +1875,7 @@ export function FullStudioWorkspace() {
                       : "border-black/10 bg-[#F7F7F5] text-[#111111]/55"
                   )}
                 >
-                  {res === "4K" ? "4K Ultra HD" : "1080p Full HD"}
+                  {res === "4K" ? "4K Ultra HD" : res === "720p" ? "720p HD" : "1080p Full HD"}
                 </button>
               ))}
             </div>
@@ -1752,9 +1889,7 @@ export function FullStudioWorkspace() {
               >
                 <div>
                   <p>
-                    {renderingWebm
-                      ? `Rendering video… ${renderProgress}%`
-                      : `Download Video (${activeProject.resolution})`}
+                    {renderingWebm ? <>Rendering video… <span ref={progressLabelRef}>0%</span></> : `Download Video (${activeProject.resolution})`}
                   </p>
                   <p className="text-[11px] font-normal text-white/70">
                     Ready to post on Reels, TikTok & Shorts
@@ -1763,10 +1898,12 @@ export function FullStudioWorkspace() {
                 <Download className="h-4 w-4" />
               </button>
 
+              {renderingWebm && <button type="button" onClick={() => { cancelExportRef.current = true; }} className="w-full rounded-full border border-black/10 py-2 text-xs font-medium">Cancel export</button>}
               {renderingWebm && (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
                   <div
-                    style={{ width: `${renderProgress}%` }}
+                    ref={progressBarRef}
+                    style={{ width: "0%" }}
                     className="h-full rounded-full bg-[#111111] transition-all"
                   />
                 </div>
@@ -1776,9 +1913,13 @@ export function FullStudioWorkspace() {
                 type="button"
                 onClick={() => {
                   const srt = exportSpecToSrt(activeProject);
+                  if (!srt) {
+                    setExportDoneMsg("No captions to download. Add a script first.");
+                    return;
+                  }
                   downloadTextFile(
                     `${activeProject.id}-captions.srt`,
-                    srt || "1\n00:00:00,000 --> 00:00:04,000\nHeavenClip\n",
+                    srt,
                     "text/plain"
                   );
                   setExportDoneMsg("Subtitles (.srt) downloaded!");

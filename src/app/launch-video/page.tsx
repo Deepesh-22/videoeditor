@@ -16,19 +16,19 @@ import { cn } from "@/lib/utils";
 const LAUNCH_FAQS = [
   {
     q: "How does HeavenClip Launch work?",
-    a: "Just paste your website link. Our AI agent studies your brand, including its colours, fonts, logo, and content, then builds a launch video using your website as the starting point.",
+    a: "Enter a website name and choose a style to create a sample template. The prototype does not fetch or analyze your website.",
   },
   {
     q: "Do I need to write prompts or connect AI tools?",
-    a: "No. HeavenClip Launch handles the process for you. You don't need to connect an AI account, configure plugins, or write long prompts. Just paste your link and choose a launch style.",
+    a: "No AI account is needed for this demo. Templates are generated from preset styles, not AI analysis.",
   },
   {
     q: "Can I customize the generated video?",
-    a: "Yes. You can edit scenes, text, colours, fonts, pictures, music, and sound effects. You stay in control of the final video.",
+    a: "You can adjust the headline, colours, and style and open the template in the editor. Advanced scene and audio editing are not yet available.",
   },
   {
     q: "How much does a launch video cost?",
-    a: "Each launch video costs $5, with a one-time payment and no subscription. Your finished video can be downloaded in HD, ready to share.",
+    a: "Pricing is illustrative: checkout is not connected and no payment is collected.",
   },
 ];
 
@@ -108,7 +108,7 @@ export default function LaunchVideoPage() {
         <section className="text-center">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-4 py-1 text-xs font-medium text-[#111111] shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             <Sparkles className="h-3.5 w-3.5 text-[#D9232E]" />
-            <span>Ready in minutes · No setup · Your brand, automatic</span>
+            <span>Template preview · No website analysis</span>
           </div>
 
           <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-medium leading-[0.96] tracking-[-0.045em] text-[#111111] sm:text-[68px]">
@@ -118,8 +118,7 @@ export default function LaunchVideoPage() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-base text-[#111111]/60 sm:text-lg">
-            Our agent reads your website. Then it builds a launch video that
-            looks like you.
+            Create a sample launch template from a website name and a preset style. Your site is not fetched or analyzed.
           </p>
 
           <form
@@ -142,7 +141,7 @@ export default function LaunchVideoPage() {
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111111] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
             >
               <span>
-                {analyzing ? "Studying site…" : "Make my launch video"}
+                {analyzing ? "Opening template…" : "Make my launch video"}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
@@ -192,18 +191,18 @@ export default function LaunchVideoPage() {
               },
               {
                 n: "02",
-                t: "Our agent studies your site",
-                d: "It reads your colours, fonts, words and logo, the way a designer would.",
+                t: "Preview a template",
+                d: "Your website name is used as a starting point; the site is not analyzed.",
               },
               {
                 n: "03",
                 t: "Pick a launch style",
-                d: "Choose from 25 styles. Your brand is already inside every one.",
+                d: "Choose one of the preset styles for the preview.",
               },
               {
                 n: "04",
                 t: "Fine-tune and export",
-                d: "Change any scene, word, colour or sound. Then export your video.",
+                d: "Adjust the headline and colour, then open your template in the editor.",
               },
             ].map((s) => (
               <div
@@ -269,7 +268,7 @@ export default function LaunchVideoPage() {
                   "No AI account to connect",
                   "No prompt to write",
                   "We handle the visuals for you",
-                  "Your brand is picked up for you",
+                  "Uses preset styles, not extracted branding",
                 ].map((line) => (
                   <li key={line} className="flex items-center gap-3">
                     <Check className="h-4 w-4 shrink-0 text-white" />
@@ -285,10 +284,10 @@ export default function LaunchVideoPage() {
         <section className="mt-24">
           <div className="text-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
-              Your brand, automatic
+              Preset styling
             </p>
             <h2 className="mt-2 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[48px]">
-              It already knows how you <span className="font-normal">(look)</span>
+              Choose how your template <span className="font-normal">(look)</span>
             </h2>
           </div>
 
@@ -318,8 +317,7 @@ export default function LaunchVideoPage() {
                 Colours
               </h3>
               <p className="mt-1.5 text-sm text-[#111111]/60">
-                Your real brand colours, picked from your site and ready to edit
-                with hex codes.
+                Preset colours with a custom accent you can change using a hex code.
               </p>
             </div>
 
@@ -331,8 +329,7 @@ export default function LaunchVideoPage() {
                 Fonts
               </h3>
               <p className="mt-1.5 text-sm text-[#111111]/60">
-                The typefaces your site uses, matched in your video. Swap them
-                any time.
+                Template typography is included; it is not extracted from your site.
               </p>
             </div>
 
@@ -342,8 +339,7 @@ export default function LaunchVideoPage() {
                 Content
               </h3>
               <p className="mt-1.5 text-sm text-[#111111]/60">
-                Your headline, benefits, numbers and logo, turned into scenes
-                automatically.
+                Sample scenes use your entered headline and preset copy, not your website content.
               </p>
             </div>
           </div>
@@ -431,16 +427,15 @@ export default function LaunchVideoPage() {
               You stay in <span className="font-normal">(control)</span>
             </h2>
             <p className="mt-2.5 text-sm text-[#111111]/60">
-              Every word, colour, font, picture and sound can be changed. Or
-              leave it as it is. It’s your call.
+              Adjust the headline and accent colour below, then open the preset template in the editor.
             </p>
 
             <ul className="mt-5 space-y-2 text-sm text-[#111111]/80">
               {[
-                "Edit any scene in one click",
-                "Any colour, with a hex code",
-                "Your own fonts and pictures",
-                "Music and sound effects, built in",
+                "Choose a preset launch style",
+                "Set an accent colour with a hex code",
+                "Customize the headline",
+                "Preview the template before editing",
               ].map((pt) => (
                 <li key={pt} className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-[#111111]" />
@@ -477,17 +472,17 @@ export default function LaunchVideoPage() {
           </div>
         </section>
 
-        {/* 7. ONE-TIME $5 LAUNCH VIDEO PRICING */}
+        {/* Launch video demo pricing */}
         <section className="mx-auto mt-24 max-w-md text-center">
           <div className="rounded-[28px] border border-black bg-[#050506] p-8 text-white shadow-[0_28px_70px_-20px_rgba(0,0,0,0.38)]">
             <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[#111111]">
-              50% OFF · Limited Offer
+              Demo · Checkout not connected
             </span>
             <h3 className="mt-4 text-2xl font-medium tracking-[-0.03em] text-white">
               Launch Video
             </h3>
             <p className="mt-1 text-xs text-white/60">
-              Pay once for each video. No subscription.
+              Pricing is illustrative. No payment is collected in this prototype.
             </p>
 
             <div className="mt-5 flex items-baseline justify-center gap-2">
@@ -500,10 +495,10 @@ export default function LaunchVideoPage() {
 
             <ul className="mt-6 space-y-2.5 border-t border-white/12 pt-5 text-left text-sm text-white/85">
               {[
-                "AI builds your launch video for you",
-                "Built from your website link",
-                "Edit every word, colour, font and picture",
-                "Music and sound effects included",
+                "Preset launch video template",
+                "Uses the website name you enter",
+                "Customize the headline and colours",
+                "No website analysis or AI generation",
                 "Download in HD, ready to post",
               ].map((line) => (
                 <li key={line} className="flex items-center gap-2.5">
