@@ -1,17 +1,37 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowRight, Pause, Play, Upload } from "lucide-react";
+import { ArrowRight, Check, Upload, Wand2 } from "lucide-react";
 import { HeavenClipMark } from "@/components/brand/HeavenClipMark";
 import { SAMPLE_PROJECTS } from "@/lib/project-spec";
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn } from "@/lib/utils";
 
+export const HERO_CAPABILITIES = [
+  "Captions",
+  "Hooks",
+  "Full Auto Editing",
+  "Motion Graphics",
+  "AI Visuals",
+];
+
+const TYPEWRITER_HINTS = [
+  "Turn my video into an engaging Reel with bold captions, hooks, and motion graphics...",
+  "Turn my raw talking-head clip into a viral Hinglish Short with auto zooms...",
+  "Remove silences, add yellow karaoke captions, and insert AI B-roll visuals...",
+  "Paste a website link (e.g. stripe.com) or describe how to edit your video...",
+];
+
 interface PremotioHeroSectionProps {
+  prompt: string;
+  onPromptChange: (value: string) => void;
+  selectedPills: string[];
+  onTogglePill: (pill: string) => void;
+  onSubmitSearch: (e?: React.FormEvent) => void;
   onUploadFile: (file: File) => void;
+  isSubmitting: boolean;
 }
 
 type CardVisualKind =
@@ -25,7 +45,6 @@ type CardVisualKind =
   | "prism-silver"
   | "cerulean-ledge"
   | "vermilion-h"
-  | "prism-obsidian"
   | "modern-essentials";
 
 interface OrbitCardDef {
@@ -46,9 +65,9 @@ const ORBIT_CARDS: OrbitCardDef[] = [
   {
     id: "card-1",
     kind: "upward-crimson",
-    angleOffsetDeg: 214,
+    angleOffsetDeg: 212,
     baseTiltDeg: 18,
-    sizeClass: "w-[112px] h-[112px] sm:w-[154px] sm:h-[154px]",
+    sizeClass: "w-[104px] h-[104px] sm:w-[148px] sm:h-[148px]",
     depthScale: 1.04,
     creatorLabel: "Elena Rostova",
     durationLabel: "0:42",
@@ -57,9 +76,9 @@ const ORBIT_CARDS: OrbitCardDef[] = [
   {
     id: "card-2",
     kind: "prism-streak-top",
-    angleOffsetDeg: 244,
+    angleOffsetDeg: 242,
     baseTiltDeg: -36,
-    sizeClass: "w-[108px] h-[126px] sm:w-[148px] sm:h-[168px]",
+    sizeClass: "w-[100px] h-[118px] sm:w-[142px] sm:h-[162px]",
     depthScale: 0.96,
     isBlurred: true,
   },
@@ -68,7 +87,7 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "prism-ghost",
     angleOffsetDeg: 272,
     baseTiltDeg: -6,
-    sizeClass: "w-[96px] h-[64px] sm:w-[132px] sm:h-[82px]",
+    sizeClass: "w-[92px] h-[58px] sm:w-[128px] sm:h-[78px]",
     depthScale: 0.84,
     isBlurred: true,
   },
@@ -77,7 +96,7 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "noir-scarlet",
     angleOffsetDeg: 304,
     baseTiltDeg: -42,
-    sizeClass: "w-[112px] h-[112px] sm:w-[150px] sm:h-[150px]",
+    sizeClass: "w-[104px] h-[104px] sm:w-[146px] sm:h-[146px]",
     depthScale: 1.05,
     creatorLabel: "Marcus Vance",
     durationLabel: "0:38",
@@ -88,7 +107,7 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "monochrome-studio",
     angleOffsetDeg: 334,
     baseTiltDeg: -15,
-    sizeClass: "w-[104px] h-[108px] sm:w-[138px] sm:h-[142px]",
+    sizeClass: "w-[98px] h-[102px] sm:w-[134px] sm:h-[138px]",
     depthScale: 0.98,
     creatorLabel: "Sarah Jenkins",
     durationLabel: "0:45",
@@ -99,25 +118,25 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "vermilion-smear",
     angleOffsetDeg: 4,
     baseTiltDeg: 6,
-    sizeClass: "w-[108px] h-[104px] sm:w-[148px] sm:h-[140px]",
+    sizeClass: "w-[102px] h-[98px] sm:w-[142px] sm:h-[136px]",
     depthScale: 0.95,
     isBlurred: true,
   },
   {
     id: "card-7",
     kind: "prism-silver",
-    angleOffsetDeg: 32,
+    angleOffsetDeg: 34,
     baseTiltDeg: 14,
-    sizeClass: "w-[114px] h-[120px] sm:w-[156px] sm:h-[162px]",
+    sizeClass: "w-[108px] h-[114px] sm:w-[150px] sm:h-[156px]",
     depthScale: 1.02,
     isBlurred: true,
   },
   {
     id: "card-8",
     kind: "cerulean-ledge",
-    angleOffsetDeg: 62,
+    angleOffsetDeg: 64,
     baseTiltDeg: 36,
-    sizeClass: "w-[96px] h-[104px] sm:w-[132px] sm:h-[142px]",
+    sizeClass: "w-[92px] h-[100px] sm:w-[128px] sm:h-[138px]",
     depthScale: 0.96,
     creatorLabel: "AeroLens Films",
     durationLabel: "0:31",
@@ -128,8 +147,8 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "vermilion-h",
     angleOffsetDeg: 94,
     baseTiltDeg: -3,
-    sizeClass: "w-[108px] h-[132px] sm:w-[144px] sm:h-[176px]",
-    depthScale: 1.06,
+    sizeClass: "w-[102px] h-[124px] sm:w-[138px] sm:h-[168px]",
+    depthScale: 1.04,
     creatorLabel: "Launch Video",
     durationLabel: "0:20",
     isLaunchCard: true,
@@ -139,7 +158,7 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "modern-essentials",
     angleOffsetDeg: 124,
     baseTiltDeg: 28,
-    sizeClass: "w-[104px] h-[120px] sm:w-[140px] sm:h-[160px]",
+    sizeClass: "w-[98px] h-[114px] sm:w-[136px] sm:h-[154px]",
     depthScale: 0.96,
     creatorLabel: "Julian Sterling",
     durationLabel: "0:28",
@@ -150,8 +169,8 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "upward-crimson",
     angleOffsetDeg: 154,
     baseTiltDeg: -18,
-    sizeClass: "w-[118px] h-[126px] sm:w-[164px] sm:h-[172px]",
-    depthScale: 1.08,
+    sizeClass: "w-[110px] h-[118px] sm:w-[156px] sm:h-[164px]",
+    depthScale: 1.06,
     creatorLabel: "Elena Rostova",
     durationLabel: "0:42",
     projectIdx: 0,
@@ -161,15 +180,13 @@ const ORBIT_CARDS: OrbitCardDef[] = [
     kind: "paper-flight",
     angleOffsetDeg: 184,
     baseTiltDeg: -7,
-    sizeClass: "w-[96px] h-[108px] sm:w-[130px] sm:h-[144px]",
+    sizeClass: "w-[92px] h-[104px] sm:w-[126px] sm:h-[140px]",
     depthScale: 0.92,
     creatorLabel: "Julian Sterling",
     durationLabel: "0:28",
     projectIdx: 2,
   },
 ];
-
-const PAREN_WORDS = ["move", "viral", "pop", "shine"];
 
 function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
   switch (kind) {
@@ -182,7 +199,6 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
               "linear-gradient(140deg, #88161C 0%, #580D12 52%, #0D0507 100%)",
           }}
         >
-          {/* Architectural perspective corridors */}
           <div className="absolute inset-2 border border-[#E15B64]/35 rotate-6" />
           <div className="absolute inset-5 border border-[#F87171]/25 -rotate-3" />
           <div
@@ -192,7 +208,7 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
                 "repeating-linear-gradient(18deg, rgba(15,5,7,0.85) 0px, rgba(15,5,7,0.85) 6px, rgba(220,58,68,0.45) 6px, rgba(220,58,68,0.45) 11px)",
             }}
           />
-          <span className="absolute bottom-2.5 left-2 font-serif text-[18px] sm:text-[24px] font-bold tracking-tight text-white/90 [writing-mode:vertical-rl] rotate-180">
+          <span className="absolute bottom-2.5 left-2 font-serif text-[17px] sm:text-[23px] font-bold tracking-tight text-white/90 [writing-mode:vertical-rl] rotate-180">
             Upward
           </span>
         </div>
@@ -210,15 +226,14 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
           <div
             className="absolute -left-4 top-3 h-24 w-28 rotate-12"
             style={{
-              background:
-                "linear-gradient(135deg, #DC2626 0%, #450A0A 80%)",
+              background: "linear-gradient(135deg, #DC2626 0%, #450A0A 80%)",
             }}
           />
           <div className="absolute inset-3 border border-white/15" />
-          <span className="absolute top-2.5 right-2.5 text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+          <span className="absolute top-2.5 right-2.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
             01 · REEL
           </span>
-          <span className="absolute bottom-2.5 left-2.5 text-[13px] sm:text-[16px] font-semibold tracking-tight text-white">
+          <span className="absolute bottom-2.5 left-2.5 text-[12px] sm:text-[15px] font-semibold tracking-tight text-white">
             Studio Cut
           </span>
         </div>
@@ -227,12 +242,11 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
     case "paper-flight":
       return (
         <div className="relative h-full w-full overflow-hidden bg-[#EAE9E4] select-none">
-          <div className="absolute left-2 top-2.5 text-[#141416] leading-[0.95] font-semibold text-[10px] sm:text-[12px] tracking-tight [writing-mode:vertical-rl] rotate-180">
+          <div className="absolute left-2 top-2.5 text-[#141416] leading-[0.95] font-semibold text-[10px] sm:text-[11px] tracking-tight [writing-mode:vertical-rl] rotate-180">
             Paper Takes Flight
           </div>
-          {/* Vivid crimson geometric wing */}
           <div
-            className="absolute right-3 top-1/2 -translate-y-1/2 h-16 w-9 sm:h-20 sm:w-11"
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-14 w-8 sm:h-18 sm:w-10"
             style={{
               clipPath: "polygon(50% 0%, 100% 62%, 56% 100%, 0% 72%)",
               background: "linear-gradient(180deg, #EF4444 0%, #991B1B 100%)",
@@ -273,7 +287,6 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
               "linear-gradient(160deg, #034C81 0%, #0768A9 66%, #E5E5E0 67%, #C7C6BF 100%)",
           }}
         >
-          {/* Architectural figure silhouette on sunlit ledge */}
           <div className="absolute left-1/2 top-[44%] -translate-x-1/2 h-6 w-5 rounded-sm bg-[#0E1318] rotate-12 shadow-md" />
           <div className="absolute inset-x-0 top-[66%] h-[2px] bg-white/80" />
         </div>
@@ -290,16 +303,14 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
               "-10px 0 18px -4px rgba(251,146,60,0.55), 10px 0 18px -4px rgba(56,189,248,0.45)",
           }}
         >
-          {/* Giant bold "H" cutout matching Premotio's bottom-center editorial poster */}
           <div className="absolute inset-x-3 top-2 bottom-2 flex items-center justify-between">
             <div className="h-full w-[28%] bg-[#EAE8E3]/90 blur-[0.4px]" />
             <div className="h-[20%] w-[44%] bg-[#EAE8E3]/90 blur-[0.4px]" />
             <div className="h-full w-[28%] bg-[#EAE8E3]/90 blur-[0.4px]" />
           </div>
-          {/* Inset creator frame */}
           <div className="absolute right-2.5 bottom-2.5 h-[48%] w-[42%] overflow-hidden bg-[#CBD5E1] shadow-md">
-            <div className="mx-auto mt-2.5 h-3.5 w-3.5 rounded-full bg-[#1E293B]" />
-            <div className="mx-auto mt-1 h-9 w-7 rounded-t-lg bg-[#DC2626]" />
+            <div className="mx-auto mt-2 h-3.5 w-3.5 rounded-full bg-[#1E293B]" />
+            <div className="mx-auto mt-1 h-8 w-6 rounded-t-lg bg-[#DC2626]" />
           </div>
         </div>
       );
@@ -307,7 +318,7 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
     case "modern-essentials":
       return (
         <div className="relative h-full w-full overflow-hidden bg-[#ECEBE6] p-2.5 select-none">
-          <div className="text-[10px] sm:text-[12px] font-bold leading-[0.98] tracking-tight text-[#141416]">
+          <div className="text-[10px] sm:text-[11px] font-bold leading-[0.98] tracking-tight text-[#141416]">
             Modern
             <br />
             Essentials
@@ -316,8 +327,7 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
           <div
             className="absolute right-2 bottom-0 h-[62%] w-[52%] rounded-t-full"
             style={{
-              background:
-                "linear-gradient(180deg, #18181B 0%, #09090B 100%)",
+              background: "linear-gradient(180deg, #18181B 0%, #09090B 100%)",
             }}
           />
         </div>
@@ -365,6 +375,7 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
       );
 
     case "prism-silver":
+    default:
       return (
         <div
           className="relative h-full w-full select-none"
@@ -376,24 +387,17 @@ function OrbitCardArtwork({ kind }: { kind: CardVisualKind }) {
           }}
         />
       );
-
-    case "prism-obsidian":
-    default:
-      return (
-        <div
-          className="h-full w-full select-none"
-          style={{
-            background:
-              "linear-gradient(120deg, rgba(56,189,248,0.75) 0%, #18181B 34%, #7F1D1D 72%, rgba(251,191,36,0.75) 100%)",
-            filter: "blur(3px)",
-          }}
-        />
-      );
   }
 }
 
 export function PremotioHeroSection({
+  prompt,
+  onPromptChange,
+  selectedPills,
+  onTogglePill,
+  onSubmitSearch,
   onUploadFile,
+  isSubmitting,
 }: PremotioHeroSectionProps) {
   const router = useRouter();
   const { setActiveProject } = useStudioStore();
@@ -402,22 +406,23 @@ export function PremotioHeroSection({
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Snappy once-per-session Premotio app-icon loader (0 -> 100 -> burst)
   const [introState, setIntroState] = useState<"loading" | "ready">("ready");
   const [counter, setCounter] = useState(100);
-  const [orbitPaused, setOrbitPaused] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [parenIdx, setParenIdx] = useState(0);
+  const [hintIdx, setHintIdx] = useState(0);
 
   const mouseOffsetRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 });
   const angleRef = useRef(0);
-  const pausedRef = useRef(false);
 
+  // Rotate placeholder hints cleanly
   useEffect(() => {
-    pausedRef.current = orbitPaused;
-  }, [orbitPaused]);
+    const id = window.setInterval(() => {
+      setHintIdx((i) => (i + 1) % TYPEWRITER_HINTS.length);
+    }, 4200);
+    return () => window.clearInterval(id);
+  }, []);
 
-  // Once-per-session quick 0->100 loader
+  // Once-per-session quick Premotio app-icon loader (0 -> 100 -> burst)
   useEffect(() => {
     try {
       const seen = window.sessionStorage.getItem("hc-premotio-intro-v1");
@@ -430,7 +435,7 @@ export function PremotioHeroSection({
       setCounter(0);
 
       const start = performance.now();
-      const duration = 680;
+      const duration = 650;
       let raf = 0;
 
       const step = (now: number) => {
@@ -439,7 +444,7 @@ export function PremotioHeroSection({
         if (pct < 100) {
           raf = requestAnimationFrame(step);
         } else {
-          window.setTimeout(() => setIntroState("ready"), 110);
+          window.setTimeout(() => setIntroState("ready"), 100);
         }
       };
       raf = requestAnimationFrame(step);
@@ -449,7 +454,7 @@ export function PremotioHeroSection({
     }
   }, []);
 
-  // Continuous 60fps 3D elliptical ring orbit (updates DOM transforms directly for zero React re-renders)
+  // Continuous 60fps 3D elliptical ring orbit around the HeavenClip Search Engine
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -457,13 +462,8 @@ export function PremotioHeroSection({
     const animate = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      angleRef.current = (angleRef.current + dt * 8.0) % 360;
 
-      if (!pausedRef.current) {
-        // Gentle editorial orbital rotation (~8.5 deg/sec)
-        angleRef.current = (angleRef.current + dt * 8.5) % 360;
-      }
-
-      // Smooth cursor parallax damping
       const m = mouseOffsetRef.current;
       m.x += (m.targetX - m.x) * 0.07;
       m.y += (m.targetY - m.y) * 0.07;
@@ -474,10 +474,10 @@ export function PremotioHeroSection({
         const h = stage.clientHeight;
         const isMobile = w < 640;
 
-        const rx = w * (isMobile ? 0.36 : 0.365);
-        const ry = h * (isMobile ? 0.31 : 0.335);
-        // Slight -8 deg axis tilt matching Premotio's swept diagonal ring
-        const tiltAxisRad = (-8 * Math.PI) / 180;
+        // Wide ring framing the central HeavenClip search/prompt box
+        const rx = w * (isMobile ? 0.41 : 0.405);
+        const ry = h * (isMobile ? 0.36 : 0.375);
+        const tiltAxisRad = (-7 * Math.PI) / 180;
         const cosTilt = Math.cos(tiltAxisRad);
         const sinTilt = Math.sin(tiltAxisRad);
 
@@ -491,21 +491,14 @@ export function PremotioHeroSection({
           const rawX = Math.cos(theta) * rx;
           const rawY = Math.sin(theta) * ry;
 
-          // Rotate ellipse by -8deg + apply subtle cursor parallax
           const x =
-            rawX * cosTilt -
-            rawY * sinTilt +
-            m.x * 22 * card.depthScale;
+            rawX * cosTilt - rawY * sinTilt + m.x * 20 * card.depthScale;
           const y =
-            rawX * sinTilt +
-            rawY * cosTilt +
-            m.y * 16 * card.depthScale;
+            rawX * sinTilt + rawY * cosTilt + m.y * 14 * card.depthScale;
 
-          // Subtle breathing scale along depth wave
           const depthWave = 0.92 + 0.14 * ((Math.sin(theta + 0.8) + 1) / 2);
           const scale = card.depthScale * depthWave;
-          const rot =
-            card.baseTiltDeg + Math.sin(theta * 1.5) * 9;
+          const rot = card.baseTiltDeg + Math.sin(theta * 1.5) * 9;
 
           el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(
             1
@@ -563,7 +556,7 @@ export function PremotioHeroSection({
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       style={{ isolation: "isolate" }}
-      className="relative min-h-[93vh] sm:min-h-[96vh] w-full overflow-hidden rounded-b-[32px] sm:rounded-b-[44px] bg-[#F7F7F5] pt-24 pb-10 sm:pt-28 sm:pb-12 flex flex-col justify-between"
+      className="relative min-h-[95vh] w-full overflow-hidden rounded-b-[32px] sm:rounded-b-[44px] bg-[#F7F7F5] pt-24 pb-10 sm:pt-28 sm:pb-12 flex flex-col justify-between"
     >
       {/* Once-per-session Premotio App-Icon Counter Overlay (0 -> 100) */}
       <AnimatePresence>
@@ -571,7 +564,7 @@ export function PremotioHeroSection({
           <motion.div
             key="premotio-loader"
             initial={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.35, ease: "easeOut" } }}
+            exit={{ opacity: 0, transition: { duration: 0.32, ease: "easeOut" } }}
             onClick={() => setIntroState("ready")}
             className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#F7F7F5] cursor-pointer"
           >
@@ -579,7 +572,7 @@ export function PremotioHeroSection({
               initial={{ scale: 0.86, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ y: -220, scale: 0.62, opacity: 0 }}
-              transition={{ duration: 0.32 }}
+              transition={{ duration: 0.3 }}
               className="flex flex-col items-center gap-3"
             >
               <HeavenClipMark size={54} monochrome />
@@ -619,7 +612,7 @@ export function PremotioHeroSection({
                   : "Motion streak frame"
               }
               className={cn(
-                "group absolute left-1/2 top-[52%] -ml-[56px] -mt-[56px] sm:-ml-[75px] sm:-mt-[75px] will-change-transform focus:outline-none",
+                "group absolute left-1/2 top-[52%] -ml-[52px] -mt-[52px] sm:-ml-[72px] sm:-mt-[72px] will-change-transform focus:outline-none",
                 card.sizeClass,
                 clickable
                   ? "pointer-events-auto cursor-pointer shadow-[0_18px_42px_-16px_rgba(0,0,0,0.28)] transition-shadow hover:shadow-[0_24px_50px_-12px_rgba(0,0,0,0.42)]"
@@ -628,7 +621,6 @@ export function PremotioHeroSection({
             >
               <OrbitCardArtwork kind={card.kind} />
 
-              {/* Subtle creator pill on hover for sharp cards */}
               {clickable && card.creatorLabel && (
                 <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full bg-black/80 px-2.5 py-1 text-[10px] font-medium text-white opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100">
                   <span className="truncate">{card.creatorLabel}</span>
@@ -643,159 +635,179 @@ export function PremotioHeroSection({
       </motion.div>
 
       {/* LAYER 2 (z-20): Premotio Optical `mix-blend-mode: difference` Split Display Headline */}
-      <div className="pointer-events-none relative z-20 mx-auto w-full max-w-[1380px] px-5 pt-2 sm:px-10 sm:pt-6 mix-blend-difference text-white select-none">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left Split Block: "Filmed / already" */}
+      <div className="pointer-events-none relative z-20 mx-auto w-full max-w-[1380px] px-5 pt-1 sm:px-10 sm:pt-4 mix-blend-difference text-white select-none">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
           <motion.div
-            initial={{ y: 28, opacity: 0 }}
+            initial={{ y: 26, opacity: 0 }}
             animate={
               introState === "ready"
                 ? { y: 0, opacity: 1 }
-                : { y: 28, opacity: 0 }
+                : { y: 26, opacity: 0 }
             }
             transition={{ duration: 0.7, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6"
           >
-            <h1 className="text-[clamp(3.25rem,8.4vw,7.6rem)] font-medium leading-[0.93] tracking-[-0.048em]">
+            <h1 className="text-[clamp(3.1rem,7.8vw,7.1rem)] font-medium leading-[0.93] tracking-[-0.048em]">
               <span className="block">Filmed</span>
               <span className="block">already</span>
             </h1>
           </motion.div>
 
-          {/* Right Split Block: "Now make / it (move)" */}
           <motion.div
-            initial={{ y: 28, opacity: 0 }}
+            initial={{ y: 26, opacity: 0 }}
             animate={
               introState === "ready"
                 ? { y: 0, opacity: 1 }
-                : { y: 28, opacity: 0 }
+                : { y: 26, opacity: 0 }
             }
             transition={{ duration: 0.7, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 lg:text-right pl-12 sm:pl-24 lg:pl-0"
+            className="lg:col-span-6 lg:text-right pl-10 sm:pl-24 lg:pl-0"
           >
             <div
               aria-hidden="true"
-              className="text-[clamp(3.25rem,8.4vw,7.6rem)] font-medium leading-[0.93] tracking-[-0.048em]"
+              className="text-[clamp(3.1rem,7.8vw,7.1rem)] font-medium leading-[0.93] tracking-[-0.048em]"
             >
               <span className="block">Now make</span>
               <span className="block">
-                it{" "}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setParenIdx((idx) => (idx + 1) % PAREN_WORDS.length)
-                  }
-                  title="Click to cycle motion style"
-                  className="pointer-events-auto inline-block font-normal tracking-[-0.045em] transition-transform hover:scale-[1.03] focus:outline-none"
-                >
-                  ({PAREN_WORDS[parenIdx]})
-                </button>
+                it <span className="font-normal">(move)</span>
               </span>
             </div>
           </motion.div>
         </div>
       </div>
 
-      {/* LAYER 3 (z-20 + z-30): Bottom Staggered 3-Step Micro-Copy + Clean Action Pills */}
-      <div className="relative z-20 mx-auto w-full max-w-[1380px] px-5 sm:px-10 pt-24 sm:pt-32">
-        {/* Staggered 3-Column Copy with `mix-blend-difference` matching Premotio's bottom layout */}
+      {/* LAYER 3 (z-30): INTEGRATED HEAVENCLIP PROMPT / SEARCH ENGINE */}
+      <motion.div
+        initial={{ y: 22, opacity: 0 }}
+        animate={
+          introState === "ready"
+            ? { y: 0, opacity: 1 }
+            : { y: 22, opacity: 0 }
+        }
+        transition={{ duration: 0.7, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-30 mx-auto my-8 w-full max-w-2xl px-4 sm:my-10 sm:px-6"
+      >
+        <form
+          onSubmit={onSubmitSearch}
+          className="rounded-[28px] border border-black/[0.09] bg-white/92 p-3 text-left shadow-[0_24px_70px_-16px_rgba(0,0,0,0.16)] backdrop-blur-2xl transition focus-within:border-black/20 focus-within:bg-white"
+        >
+          <textarea
+            rows={2}
+            value={prompt}
+            onChange={(e) => onPromptChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                onSubmitSearch();
+              }
+            }}
+            placeholder={TYPEWRITER_HINTS[hintIdx]}
+            className="w-full resize-none rounded-2xl bg-transparent px-3 py-2 text-sm font-medium text-[#111111] placeholder:text-zinc-400 focus:outline-none sm:text-[15px]"
+          />
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.07] pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/25 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-700">
+                <Wand2 className="h-3.5 w-3.5" />
+                Auto
+              </span>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="video/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) onUploadFile(f);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-black/[0.03] px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-black/[0.07] hover:text-[#111111]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload video</span>
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60"
+            >
+              <span>{isSubmitting ? "Preparing…" : "Start editing"}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </form>
+
+        {/* Only HeavenClip's 5 Real Hero Capability Pills */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+          {HERO_CAPABILITIES.map((cap) => {
+            const active = selectedPills.includes(cap);
+            return (
+              <button
+                key={cap}
+                type="button"
+                onClick={() => onTogglePill(cap)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-xl transition",
+                  active
+                    ? "border-[#111111] bg-[#111111] text-white shadow-sm"
+                    : "border-black/10 bg-white/85 text-zinc-700 hover:border-black/25 hover:bg-white hover:text-[#111111]"
+                )}
+              >
+                {active && <Check className="h-3 w-3 stroke-[2.5]" />}
+                <span>{cap}</span>
+              </button>
+            );
+          })}
+        </div>
+      </motion.div>
+
+      {/* LAYER 4 (z-20): Premotio Staggered 3-Column Bottom Copy (Zero Non-Use Buttons) */}
+      <div className="pointer-events-none relative z-20 mx-auto w-full max-w-[1380px] px-5 sm:px-10">
         <motion.div
-          initial={{ y: 20, opacity: 0 }}
+          initial={{ y: 18, opacity: 0 }}
           animate={
             introState === "ready"
               ? { y: 0, opacity: 1 }
-              : { y: 20, opacity: 0 }
+              : { y: 18, opacity: 0 }
           }
           transition={{ duration: 0.7, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none grid grid-cols-1 gap-5 sm:grid-cols-3 lg:ml-[24%] lg:max-w-[780px] mix-blend-difference text-white select-none"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:ml-[22%] lg:max-w-[780px] mix-blend-difference text-white select-none"
         >
           <p className="text-[13px] sm:text-[14px] font-medium leading-[1.32] tracking-[-0.015em]">
             HeavenClip turns raw footage into
             <br />
             polished motion — without hours
             <br />
-            inside a complex timeline
+            inside a timeline editor
           </p>
 
-          <p className="text-[13px] sm:text-[14px] font-medium leading-[1.32] tracking-[-0.015em] sm:mt-7">
-            Drop in your clip. Pick a starting
+          <p className="text-[13px] sm:text-[14px] font-medium leading-[1.32] tracking-[-0.015em] sm:mt-6">
+            Drop in your video. Describe what
             <br />
-            prompt. Take it as far as you want
+            to edit. Export ready in 4K
           </p>
 
-          <p className="text-[13px] sm:text-[14px] font-medium leading-[1.32] tracking-[-0.015em] sm:mt-14">
-            No setup required
+          <p className="text-[13px] sm:text-[14px] font-medium leading-[1.32] tracking-[-0.015em] sm:mt-12">
+            90+ languages · Auto
           </p>
         </motion.div>
-
-        {/* Minimal Floating Studio Dock (Bottom Bar) */}
-        <div className="relative z-30 mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.07] pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/editor"
-              className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2 text-xs sm:text-[13px] font-medium text-white transition hover:bg-zinc-800"
-            >
-              <span>Open HeavenClip</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) onUploadFile(f);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-white/80 px-3.5 py-2 text-xs sm:text-[13px] font-medium text-[#111111] backdrop-blur-md transition hover:bg-white"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              <span>Drop in your video</span>
-            </button>
-
-            <a
-              href="#one-prompt-studio"
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs sm:text-[13px] font-medium text-zinc-600 transition hover:text-[#111111]"
-            >
-              <span>Prompt & capabilities</span>
-              <ArrowDown className="h-3.5 w-3.5" />
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setOrbitPaused((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/75 px-3 py-1.5 text-[11px] font-medium text-zinc-700 backdrop-blur-md transition hover:bg-white hover:text-[#111111]"
-          >
-            {orbitPaused ? (
-              <>
-                <Play className="h-3 w-3 fill-current" />
-                <span>Resume motion</span>
-              </>
-            ) : (
-              <>
-                <Pause className="h-3 w-3" />
-                <span>Pause ring</span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
 
       {/* Drag & Drop Video Overlay */}
       {isDragging && (
-        <div className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-[#111111]/40 bg-white/85 backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-[#111111]/40 bg-white/88 backdrop-blur-md">
           <HeavenClipMark size={44} monochrome />
           <p className="mt-3 text-lg font-semibold tracking-tight text-[#111111]">
-            Drop your video to make it (move)
+            Drop your video to start editing
           </p>
           <p className="mt-1 text-xs text-zinc-600">
-            MP4, MOV, AVI, or WEBM · Opens immediately in HeavenClip Studio
+            MP4, MOV, AVI, or WEBM up to 4K
           </p>
         </div>
       )}

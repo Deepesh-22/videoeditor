@@ -9,7 +9,6 @@ import { useStudioStore } from "@/store/useStudioStore";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/", label: "Home" },
   { href: "/launch-video", label: "Launch Video" },
   { href: "/pricing", label: "Pricing" },
   { href: "/tutorial", label: "Tutorial" },
