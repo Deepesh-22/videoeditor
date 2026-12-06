@@ -6,9 +6,9 @@ import { Footer } from "@/components/layout/Footer";
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
       <Navbar />
-      <main className="heaven-hero-glow pt-4">
+      <main className="pt-4">
         <PricingSection />
         <FaqSection />
       </main>

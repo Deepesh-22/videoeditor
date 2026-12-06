@@ -20,12 +20,13 @@ const TUTORIALS = [
   },
   {
     badge: "Walkthrough 02 · 90 sec",
-    title: "HeavenClip AI Clipper Tutorial",
-    subtitle: "Turn one long video into ready-to-post clips with AI Clipper.",
+    title: "Short-Form Hook & Caption Workflow",
+    subtitle:
+      "Turn raw talking-head footage into ready-to-post vertical clips in seconds.",
     steps: [
       "Upload your raw talking-head or podcast recording into the editor.",
       "Use AI Quick Edit to trim pauses, pull your strongest hook to the start, and sync 90+ language captions.",
-      "Customize colors or motion callouts and download ready-to-post vertical clips.",
+      "Customize colours or motion callouts and download ready-to-post vertical clips.",
     ],
     href: "/editor",
     cta: "Try in Editor",
@@ -34,15 +35,18 @@ const TUTORIALS = [
 
 export default function TutorialPage() {
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
       <Navbar />
 
-      <main className="heaven-hero-glow mx-auto max-w-5xl px-4 pt-14 sm:px-6 sm:pt-20">
+      <main className="mx-auto max-w-5xl px-4 pt-12 sm:px-6 sm:pt-16">
         <div className="text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            HeavenClip Tutorial
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+            Step-by-step
+          </p>
+          <h1 className="mt-2 text-4xl font-medium leading-[0.98] tracking-[-0.045em] text-[#111111] sm:text-[60px]">
+            HeavenClip <span className="font-normal">(tutorial)</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400 sm:text-base">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-[#111111]/60 sm:text-base">
             Watch how to turn your raw video into a finished edit, step by step.
           </p>
         </div>
@@ -51,21 +55,21 @@ export default function TutorialPage() {
           {TUTORIALS.map((item) => (
             <div
               key={item.title}
-              className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-white/10 bg-[#121216] p-6 sm:p-10 lg:grid-cols-12"
+              className="grid grid-cols-1 items-center gap-8 rounded-[28px] border border-black/[0.08] bg-white p-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-10 lg:grid-cols-12"
             >
               <div className="lg:col-span-7">
-                <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
+                <span className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 font-mono text-[11px] font-medium text-[#111111]">
                   {item.badge}
                 </span>
-                <h2 className="mt-3 text-2xl font-bold text-white">
+                <h2 className="mt-3.5 text-2xl font-medium tracking-[-0.03em] text-[#111111]">
                   {item.title}
                 </h2>
-                <p className="mt-2 text-sm text-zinc-400">{item.subtitle}</p>
+                <p className="mt-2 text-sm text-[#111111]/60">{item.subtitle}</p>
 
-                <ol className="mt-5 space-y-2.5 text-sm text-zinc-300">
+                <ol className="mt-5 space-y-2.5 text-sm text-[#111111]/80">
                   {item.steps.map((step, i) => (
                     <li key={step} className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[11px] font-bold text-white">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-medium text-white">
                         {i + 1}
                       </span>
                       <span>{step}</span>
@@ -75,7 +79,7 @@ export default function TutorialPage() {
 
                 <Link
                   href={item.href}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-zinc-200"
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
                 >
                   <span>{item.cta}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -84,11 +88,11 @@ export default function TutorialPage() {
 
               <Link
                 href={item.href}
-                className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#09090B] lg:col-span-5"
+                className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[22px] border border-black/10 bg-[#050506] text-white lg:col-span-5"
               >
-                <div className="pointer-events-none absolute h-36 w-36 rounded-full bg-violet-600/25 blur-3xl" />
+                <div className="pointer-events-none absolute h-36 w-36 rounded-full bg-[#D9232E]/20 blur-3xl" />
                 <PlayCircle className="relative z-10 h-14 w-14 text-white transition-transform duration-300 group-hover:scale-110" />
-                <span className="relative z-10 mt-2.5 text-xs font-medium text-zinc-400">
+                <span className="relative z-10 mt-2.5 text-xs font-medium text-white/65">
                   Try interactive walkthrough →
                 </span>
               </Link>

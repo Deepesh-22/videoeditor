@@ -4,22 +4,24 @@ import { Footer } from "@/components/layout/Footer";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
       <Navbar />
 
-      <main className="mx-auto max-w-3xl px-4 pt-14 sm:px-6">
-        <article className="space-y-6 rounded-3xl border border-white/10 bg-[#121216] p-8 text-sm leading-relaxed text-zinc-300 sm:p-11">
+      <main className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
+        <article className="space-y-6 rounded-[28px] border border-black/[0.08] bg-white p-8 text-sm leading-relaxed text-[#111111]/75 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-11">
           <div>
-            <p className="text-xs font-medium text-zinc-500">
+            <p className="font-mono text-xs text-[#111111]/45">
               Last Updated: November 2026
             </p>
-            <h1 className="mt-2 text-3xl font-bold text-white">
-              Privacy Policy
+            <h1 className="mt-2 text-3xl font-medium tracking-[-0.04em] text-[#111111]">
+              Privacy <span className="font-normal">(Policy)</span>
             </h1>
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-white">1. Overview</h2>
+            <h2 className="text-base font-semibold text-[#111111]">
+              1. Overview
+            </h2>
             <p>
               HeavenClip provides an AI video editing and motion graphics
               platform that turns raw short-form footage and website links into
@@ -29,7 +31,7 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-white">
+            <h2 className="text-base font-semibold text-[#111111]">
               2. Information We Process
             </h2>
             <p>
@@ -40,8 +42,8 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-white">
-              3. Your Content & Ownership
+            <h2 className="text-base font-semibold text-[#111111]">
+              3. Your Content &amp; Ownership
             </h2>
             <p>
               You retain full ownership of your uploaded footage and exported
@@ -51,15 +53,15 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-white">
-              4. Privacy Rights (DPDP Act 2023 & GDPR)
+            <h2 className="text-base font-semibold text-[#111111]">
+              4. Privacy Rights (DPDP Act 2023 &amp; GDPR)
             </h2>
             <p>
               To request access, correction, or deletion of your account data,
               contact us anytime at{" "}
               <a
                 href="mailto:contact@heavenclip.com"
-                className="font-semibold text-violet-400 hover:underline"
+                className="font-medium text-[#111111] underline underline-offset-4 hover:opacity-70"
               >
                 contact@heavenclip.com
               </a>

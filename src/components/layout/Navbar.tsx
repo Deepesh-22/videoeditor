@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
@@ -20,51 +20,25 @@ export function Navbar() {
   const pathname = usePathname();
   const { user } = useStudioStore();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolledPastHero, setScrolledPastHero] = useState(false);
 
   const isHome = pathname === "/";
-
-  useEffect(() => {
-    if (!isHome) {
-      setScrolledPastHero(true);
-      return;
-    }
-    const handleScroll = () => {
-      const threshold =
-        typeof window !== "undefined" ? window.innerHeight * 0.78 : 580;
-      setScrolledPastHero(window.scrollY > threshold);
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isHome]);
-
-  const useLightPill = isHome && !scrolledPastHero;
 
   return (
     <header
       className={cn(
         "z-50 w-full px-3 pt-3 sm:px-6 sm:pt-4 transition-all duration-300",
-        isHome ? "fixed top-0 left-0 right-0" : "sticky top-0 pb-2 bg-[#09090B]/70 backdrop-blur-md"
+        isHome
+          ? "fixed top-0 left-0 right-0"
+          : "sticky top-0 pb-2 bg-[#F7F7F5]/80 backdrop-blur-md"
       )}
     >
-      <div
-        className={cn(
-          "mx-auto flex h-14 max-w-[1320px] items-center justify-between rounded-full border px-3.5 sm:px-5 transition-all duration-300 backdrop-blur-xl",
-          useLightPill
-            ? "border-black/[0.07] bg-white/85 text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.04)]"
-            : "border-white/[0.09] bg-[#121216]/90 text-white shadow-[0_10px_32px_rgba(0,0,0,0.45)]"
-        )}
-      >
+      <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between rounded-full border border-black/[0.08] bg-white/88 px-3.5 text-[#111111] shadow-[0_8px_30px_rgba(0,0,0,0.05)] backdrop-blur-xl sm:px-5">
         <Link href="/" className="focus:outline-none">
-          <HeavenClipLogo
-            size={28}
-            variant={useLightPill ? "light" : "dark"}
-          />
+          <HeavenClipLogo size={28} variant="light" />
         </Link>
 
         {/* Center Nav — Only Real HeavenClip Options */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1">
           {NAV_LINKS.map((item) => {
             const active =
               item.href === "/"
@@ -76,13 +50,9 @@ export function Navbar() {
                 href={item.href}
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-[13.5px] font-medium tracking-[-0.01em] transition-colors",
-                  useLightPill
-                    ? active
-                      ? "bg-black/[0.06] text-[#111111]"
-                      : "text-zinc-600 hover:text-[#111111] hover:bg-black/[0.04]"
-                    : active
-                    ? "bg-white/10 text-white"
-                    : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+                  active
+                    ? "bg-[#111111] text-white"
+                    : "text-[#111111]/65 hover:text-[#111111] hover:bg-black/[0.04]"
                 )}
               >
                 {item.label}
@@ -96,32 +66,17 @@ export function Navbar() {
           {user.signedIn ? (
             <Link
               href="/dashboard"
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
-                useLightPill
-                  ? "border-black/10 bg-black/[0.04] text-[#111111] hover:bg-black/[0.08]"
-                  : "border-white/10 bg-white/[0.05] text-zinc-200 hover:bg-white/10"
-              )}
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-black/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-black/[0.08]"
             >
-              <Sparkles
-                className={cn(
-                  "h-3.5 w-3.5",
-                  useLightPill ? "text-violet-600" : "text-violet-400"
-                )}
-              />
+              <Sparkles className="h-3.5 w-3.5 text-[#111111]" />
               <span>{user.credits} cr</span>
-              <span className="opacity-40">·</span>
+              <span className="opacity-35">·</span>
               <span>Dashboard</span>
             </Link>
           ) : (
             <Link
               href="/login"
-              className={cn(
-                "px-3 py-1.5 text-[13.5px] font-medium transition",
-                useLightPill
-                  ? "text-zinc-700 hover:text-[#111111]"
-                  : "text-zinc-300 hover:text-white"
-              )}
+              className="px-3 py-1.5 text-[13.5px] font-medium text-[#111111]/70 transition hover:text-[#111111]"
             >
               Sign in
             </Link>
@@ -129,12 +84,7 @@ export function Navbar() {
 
           <Link
             href="/editor"
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium tracking-[-0.01em] transition",
-              useLightPill
-                ? "bg-[#111111] text-white hover:bg-zinc-800"
-                : "bg-white text-[#09090B] hover:bg-zinc-200"
-            )}
+            className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2 text-[13.5px] font-medium tracking-[-0.01em] text-white transition hover:bg-[#27272A]"
           >
             <span>Start editing</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -145,13 +95,9 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className={cn(
-            "inline-flex md:hidden items-center justify-center rounded-full p-2 transition",
-            useLightPill
-              ? "border border-black/10 text-[#111111] hover:bg-black/5"
-              : "text-zinc-300 hover:bg-white/10 hover:text-white"
-          )}
+          className="inline-flex lg:hidden items-center justify-center rounded-full border border-black/10 p-2 text-[#111111] transition hover:bg-black/5"
           aria-label="Toggle Menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
@@ -159,62 +105,54 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div
-          className={cn(
-            "mx-auto mt-2 max-w-[1320px] rounded-3xl border p-4 shadow-2xl md:hidden backdrop-blur-xl",
-            useLightPill
-              ? "border-black/10 bg-white/95 text-[#111111]"
-              : "border-white/10 bg-[#121216]/95 text-white"
-          )}
-        >
+        <div className="mx-auto mt-2 max-w-[1320px] rounded-3xl border border-black/[0.08] bg-white/95 p-4 text-[#111111] shadow-[0_20px_50px_rgba(0,0,0,0.12)] backdrop-blur-xl lg:hidden">
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => (
+            {NAV_LINKS.map((item) => {
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "rounded-2xl px-4 py-2.5 text-sm font-medium transition",
+                    active
+                      ? "bg-[#111111] text-white"
+                      : "text-[#111111]/75 hover:bg-black/[0.04] hover:text-[#111111]"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/[0.08] pt-3">
+            {user.signedIn ? (
               <Link
-                key={item.href}
-                href={item.href}
+                href="/dashboard"
                 onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "rounded-2xl px-3.5 py-2.5 text-sm font-medium",
-                  useLightPill
-                    ? "text-zinc-800 hover:bg-black/[0.05]"
-                    : "text-zinc-200 hover:bg-white/[0.06]"
-                )}
+                className="rounded-full border border-black/10 bg-black/[0.04] px-4 py-2 text-xs font-medium text-[#111111]"
               >
-                {item.label}
+                {user.credits} cr · Dashboard
               </Link>
-            ))}
-            <div
-              className={cn(
-                "my-2 h-px",
-                useLightPill ? "bg-black/10" : "bg-white/10"
-              )}
-            />
-            <div className="flex items-center gap-2 pt-1">
+            ) : (
               <Link
-                href={user.signedIn ? "/dashboard" : "/login"}
+                href="/login"
                 onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex-1 rounded-full border py-2.5 text-center text-sm font-medium",
-                  useLightPill
-                    ? "border-black/15 text-[#111111]"
-                    : "border-white/15 text-white"
-                )}
+                className="px-3 py-2 text-sm font-medium text-[#111111]/75"
               >
-                {user.signedIn ? `Dashboard (${user.credits} cr)` : "Sign in"}
+                Sign in
               </Link>
-              <Link
-                href="/editor"
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex-1 rounded-full py-2.5 text-center text-sm font-semibold",
-                  useLightPill
-                    ? "bg-[#111111] text-white"
-                    : "bg-white text-[#09090B]"
-                )}
-              >
-                Start editing →
-              </Link>
-            </div>
+            )}
+            <Link
+              href="/editor"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white"
+            >
+              <span>Start editing</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
       )}

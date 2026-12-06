@@ -3,43 +3,44 @@
 @tailwind utilities;
 
 :root {
-  --bg-obsidian: #09090b;
-  --bg-surface: #121216;
-  --bg-elevated: #18181f;
-  --accent-violet: #8b5cf6;
-  --accent-purple: #a855f7;
+  --bg-canvas: #f7f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efefeB;
+  --ink-primary: #111111;
+  --ink-muted: rgba(17, 17, 17, 0.58);
+  --obsidian-stage: #050506;
+  --accent-crimson: #d9232e;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #09090b;
-  color: #fafafa;
+  background-color: #f7f7f5;
+  color: #111111;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background-color: #09090b;
-  color: #fafafa;
+  background-color: #f7f7f5;
+  color: #111111;
   overflow-x: hidden;
 }
 
 ::selection {
-  background: #8b5cf6;
+  background: #111111;
   color: #ffffff;
 }
 
-/* Subtle ambient hero glow */
-.heaven-hero-glow {
+/* Subtle Premotio gallery ambient warmth */
+.premotio-ambient {
   background: radial-gradient(
-    65% 48% at 50% 0%,
-    rgba(139, 92, 246, 0.2) 0%,
-    rgba(168, 85, 247, 0.06) 45%,
-    rgba(9, 9, 11, 0) 100%
+    60% 45% at 50% 0%,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(247, 247, 245, 0) 100%
   );
 }
 
-/* Custom thin dark scrollbars */
+/* Custom thin architectural scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -50,12 +51,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(17, 17, 17, 0.18);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(17, 17, 17, 0.32);
 }
 
 /* Clean studio slider */
@@ -69,7 +70,7 @@ input[type="range"].hc-slider {
 input[type="range"].hc-slider::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(17, 17, 17, 0.14);
 }
 
 input[type="range"].hc-slider::-webkit-slider-thumb {
@@ -79,9 +80,9 @@ input[type="range"].hc-slider::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #a855f7;
+  background: #111111;
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 10px rgba(139, 92, 246, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   transition: transform 0.15s ease;
 }
 

@@ -8,6 +8,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      opacity: { 12: "0.12", 88: "0.88", 92: "0.92" },
       fontFamily: {
         sans: [
           "'Plus Jakarta Sans Variable'",

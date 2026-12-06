@@ -10,20 +10,20 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
 
   return (
-    <div className="heaven-hero-glow flex min-h-screen items-center justify-center bg-[#09090B] p-4 text-[#FAFAFA]">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#121216] p-8 shadow-2xl">
-        <HeavenClipLogo size={28} />
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] p-4 text-[#111111]">
+      <div className="w-full max-w-md rounded-[28px] border border-black/[0.08] bg-white p-8 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.12)]">
+        <HeavenClipLogo size={28} variant="light" />
 
-        <h1 className="mt-6 text-2xl font-bold text-white">
-          Reset your password
+        <h1 className="mt-6 text-2xl font-medium tracking-[-0.035em] text-[#111111]">
+          Reset your <span className="font-normal">(password)</span>
         </h1>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-[#111111]/55">
           Enter your email address and we will send you a password reset link.
         </p>
 
         {sent ? (
-          <div className="mt-6 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-4 text-xs font-medium text-emerald-300">
-            <Check className="h-4 w-4 shrink-0" />
+          <div className="mt-6 flex items-center gap-2 rounded-2xl border border-black/10 bg-[#F7F7F5] p-4 text-xs font-medium text-[#111111]">
+            <Check className="h-4 w-4 shrink-0 text-[#111111]" />
             <span>Reset link sent to {email}.</span>
           </div>
         ) : (
@@ -40,11 +40,11 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-2xl border border-white/12 bg-[#09090B] px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+              className="w-full rounded-2xl border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/35 focus:border-[#111111] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#111111] py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
             >
               Send reset link
             </button>
@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
         <div className="mt-6 text-center">
           <Link
             href="/login"
-            className="text-xs font-semibold text-violet-400 hover:underline"
+            className="text-xs font-medium text-[#111111] underline underline-offset-4 hover:opacity-70"
           >
             ← Back to sign in
           </Link>

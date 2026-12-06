@@ -704,15 +704,15 @@ export function FullStudioWorkspace() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090B] text-[#FAFAFA]">
+    <div className="flex min-h-screen flex-col bg-[#F7F7F5] text-[#111111]">
       {/* SIMPLE TOP BAR */}
-      <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0D0D11]/90 px-4 py-3 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.08] bg-white/90 px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Link href="/" className="focus:outline-none">
-            <HeavenClipLogo size={26} textClassName="text-base" />
+            <HeavenClipLogo size={26} variant="light" textClassName="text-base" />
           </Link>
 
-          <span className="text-zinc-700">/</span>
+          <span className="text-[#111111]/40">/</span>
 
           <input
             type="text"
@@ -724,14 +724,14 @@ export function FullStudioWorkspace() {
               )
             }
             aria-label="Project title"
-            className="w-40 rounded-lg bg-transparent px-2 py-1 text-sm font-semibold text-white hover:bg-white/[0.06] focus:bg-[#18181F] focus:outline-none sm:w-56"
+            className="w-40 rounded-lg bg-transparent px-2 py-1 text-sm font-semibold text-[#111111] hover:bg-black/[0.06] focus:bg-[#F1F1EF] focus:outline-none sm:w-56"
           />
 
           <select
             value={activeProject.id}
             onChange={(e) => selectProjectById(e.target.value)}
             aria-label="Switch sample or project"
-            className="hidden md:block rounded-full border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs font-medium text-zinc-300 focus:outline-none"
+            className="hidden md:block rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1.5 text-xs font-medium text-[#111111]/70 focus:outline-none"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -756,19 +756,19 @@ export function FullStudioWorkspace() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#14141A] px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F7F7F5] px-3.5 py-1.5 text-xs font-medium text-[#111111]/80 transition hover:bg-black/10"
           >
-            <Upload className="h-3.5 w-3.5 text-violet-400" />
+            <Upload className="h-3.5 w-3.5 text-[#D9232E]" />
             <span>Upload Video</span>
           </button>
 
-          <div className="inline-flex items-center rounded-full border border-white/10 bg-[#14141A] p-0.5">
+          <div className="inline-flex items-center rounded-full border border-black/10 bg-[#F7F7F5] p-0.5">
             <button
               type="button"
               onClick={undo}
               disabled={!undoStack.length}
               title="Undo"
-              className="rounded-full px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-30"
+              className="rounded-full px-2.5 py-1 text-xs text-[#111111]/80 hover:bg-black/10 disabled:opacity-30"
             >
               <Undo2 className="h-3.5 w-3.5" />
             </button>
@@ -777,7 +777,7 @@ export function FullStudioWorkspace() {
               onClick={redo}
               disabled={!redoStack.length}
               title="Redo"
-              className="rounded-full px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-30"
+              className="rounded-full px-2.5 py-1 text-xs text-[#111111]/80 hover:bg-black/10 disabled:opacity-30"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
@@ -785,16 +785,16 @@ export function FullStudioWorkspace() {
 
           <Link
             href="/dashboard"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1.5 text-xs font-medium text-[#111111]/70 hover:text-[#111111]"
           >
-            <Sparkles className="h-3 w-3 text-violet-400" />
+            <Sparkles className="h-3 w-3 text-[#D9232E]" />
             <span>{user.credits} cr</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-500"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#333333]"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export {activeProject.resolution}</span>
@@ -805,18 +805,18 @@ export function FullStudioWorkspace() {
       {/* CLEAN 3-COLUMN WORKSPACE */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
         {/* LEFT COLUMN: ALL 6 HEAVENCLIP 1-CLICK AI OPTIONS + CHAT */}
-        <aside className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
+        <aside className="flex flex-col justify-between rounded-3xl border border-black/10 bg-white p-4 lg:col-span-4">
           <div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Wand2 className="h-4 w-4 text-violet-400" />
-                <h2 className="text-sm font-bold text-white">AI Quick Edit</h2>
+                <Wand2 className="h-4 w-4 text-[#D9232E]" />
+                <h2 className="text-sm font-bold text-[#111111]">AI Quick Edit</h2>
               </div>
-              <span className="text-[11px] text-zinc-400">One-click switches</span>
+              <span className="text-[11px] text-[#111111]/55">One-click switches</span>
             </div>
 
             {activeProject.mode !== "launch_video" && (
-              <div className="mt-3 flex flex-wrap gap-1.5 border-b border-white/[0.08] pb-3.5">
+              <div className="mt-3 flex flex-wrap gap-1.5 border-b border-black/[0.08] pb-3.5">
                 {[
                   {
                     label: "Remove silences",
@@ -856,8 +856,8 @@ export function FullStudioWorkspace() {
                     className={cn(
                       "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                       sw.active
-                        ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
-                        : "border-white/10 bg-[#09090B] text-zinc-400 hover:text-white"
+                        ? "border-black/40 bg-[#111111] text-white"
+                        : "border-black/10 bg-[#F7F7F5] text-[#111111]/55 hover:text-[#111111]"
                     )}
                   >
                     {sw.active ? "✓ " : ""}
@@ -876,8 +876,8 @@ export function FullStudioWorkspace() {
                 className={cn(
                   "rounded-2xl p-3 text-xs leading-relaxed",
                   turn.role === "user"
-                    ? "ml-6 bg-violet-600 text-white"
-                    : "mr-2 border border-white/10 bg-[#18181F] text-zinc-200"
+                    ? "ml-6 bg-[#111111] text-white"
+                    : "mr-2 border border-black/10 bg-[#F1F1EF] text-[#111111]/80"
                 )}
               >
                 <p>{turn.content}</p>
@@ -887,7 +887,7 @@ export function FullStudioWorkspace() {
                     {turn.changes.map((c, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-800"
                       >
                         <Check className="h-2.5 w-2.5" />
                         {c.label}
@@ -900,7 +900,7 @@ export function FullStudioWorkspace() {
                   <button
                     type="button"
                     onClick={() => undoToSnapshot(turn.undoSnapshotId!)}
-                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 hover:bg-white/15"
+                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-black/15 bg-black/[0.06] px-2.5 py-0.5 text-[10px] font-semibold text-[#111111]/80 hover:bg-black/15"
                   >
                     <RotateCcw className="h-2.5 w-2.5" /> Undo
                   </button>
@@ -911,14 +911,14 @@ export function FullStudioWorkspace() {
           </div>
 
           {/* Prompt Suggestions + Input */}
-          <div className="border-t border-white/[0.08] pt-3">
+          <div className="border-t border-black/[0.08] pt-3">
             <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
               {QUICK_PROMPTS.map((qp) => (
                 <button
                   key={qp}
                   type="button"
                   onClick={() => sendPrompt(qp)}
-                  className="shrink-0 rounded-full border border-white/10 bg-[#09090B] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-violet-500/50 hover:text-white"
+                  className="shrink-0 rounded-full border border-black/10 bg-[#F7F7F5] px-2.5 py-1 text-[11px] font-medium text-[#111111]/70 transition hover:border-black/40 hover:text-[#111111]"
                 >
                   {qp}
                 </button>
@@ -930,19 +930,19 @@ export function FullStudioWorkspace() {
                 e.preventDefault();
                 sendPrompt(chatInput);
               }}
-              className="flex items-center gap-2 rounded-2xl border border-white/15 bg-[#09090B] px-3 py-2 focus-within:border-violet-500"
+              className="flex items-center gap-2 rounded-2xl border border-black/15 bg-[#F7F7F5] px-3 py-2 focus-within:border-[#111111]"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Ask AI to change anything…"
-                className="w-full bg-transparent text-xs text-white placeholder:text-zinc-500 focus:outline-none"
+                className="w-full bg-transparent text-xs text-[#111111] placeholder:text-[#111111]/50 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={aiBusy}
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-violet-600 p-1.5 text-white transition hover:bg-violet-500 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#111111] p-1.5 text-white transition hover:bg-[#333333] disabled:opacity-50"
                 aria-label="Send instruction"
               >
                 <CornerDownLeft className="h-3.5 w-3.5" />
@@ -952,22 +952,22 @@ export function FullStudioWorkspace() {
         </aside>
 
         {/* CENTER COLUMN: VIDEO PREVIEW + SIMPLE SCRUB BAR */}
-        <main className="flex flex-col items-center justify-between rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
+        <main className="flex flex-col items-center justify-between rounded-3xl border border-black/10 bg-white p-4 lg:col-span-4">
           {/* Top Bar: Before / After Switch */}
           <div className="flex w-full items-center justify-between">
-            <span className="font-mono text-xs text-zinc-400">
+            <span className="font-mono text-xs text-[#111111]/55">
               {formatTimecode(currentTimeSec)} /{" "}
               {formatTimecode(activeProject.durationSec)}
             </span>
 
             {activeProject.mode !== "launch_video" ? (
-              <div className="inline-flex rounded-full border border-white/10 bg-[#09090B] p-0.5 text-[11px] font-semibold">
+              <div className="inline-flex rounded-full border border-black/10 bg-[#F7F7F5] p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setRawCompare(true)}
                   className={cn(
                     "rounded-full px-2.5 py-1 transition",
-                    rawCompare ? "bg-white text-[#09090B]" : "text-zinc-400"
+                    rawCompare ? "bg-[#111111] text-white" : "text-[#111111]/55"
                   )}
                 >
                   Before
@@ -977,21 +977,21 @@ export function FullStudioWorkspace() {
                   onClick={() => setRawCompare(false)}
                   className={cn(
                     "rounded-full px-2.5 py-1 transition",
-                    !rawCompare ? "bg-violet-600 text-white" : "text-zinc-400"
+                    !rawCompare ? "bg-[#111111] text-white" : "text-[#111111]/55"
                   )}
                 >
                   After
                 </button>
               </div>
             ) : (
-              <span className="rounded-full bg-violet-500/15 px-3 py-1 text-[11px] font-semibold text-violet-300">
+              <span className="rounded-full bg-black/[0.06] px-3 py-1 text-[11px] font-semibold text-[#111111]">
                 Launch Video · 16:9
               </span>
             )}
           </div>
 
           {/* Video Stage */}
-          <div className="my-4 flex w-full flex-1 items-center justify-center">
+          <div className="my-4 flex w-full flex-1 items-center justify-center rounded-[24px] bg-[#050506] p-4">
             <div
               className={cn(
                 "w-full",
@@ -1011,7 +1011,7 @@ export function FullStudioWorkspace() {
           </div>
 
           {/* Simple Play/Pause + Audio Toggle + Single-Bar Scrubber */}
-          <div className="w-full space-y-2.5 border-t border-white/[0.08] pt-3">
+          <div className="w-full space-y-2.5 border-t border-black/[0.08] pt-3">
             <div
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -1021,7 +1021,7 @@ export function FullStudioWorkspace() {
                 );
                 setCurrentTimeSec(ratio * activeProject.durationSec);
               }}
-              className="relative h-3 w-full cursor-pointer overflow-hidden rounded-full bg-[#09090B]"
+              className="relative h-3 w-full cursor-pointer overflow-hidden rounded-full bg-[#F7F7F5]"
               title="Click anywhere to scrub"
             >
               {activeProject.segments
@@ -1047,7 +1047,7 @@ export function FullStudioWorkspace() {
                     (currentTimeSec / Math.max(1, activeProject.durationSec)) * 100
                   )}%`,
                 }}
-                className="h-full rounded-full bg-gradient-to-r from-violet-600 to-purple-400"
+                className="h-full rounded-full bg-[#111111]"
               />
             </div>
 
@@ -1056,7 +1056,7 @@ export function FullStudioWorkspace() {
                 <button
                   type="button"
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#09090B] transition hover:bg-zinc-200"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] text-white transition hover:bg-[#333333]"
                   aria-label={isPlaying ? "Pause" : "Play"}
                 >
                   {isPlaying ? (
@@ -1068,26 +1068,26 @@ export function FullStudioWorkspace() {
                 <button
                   type="button"
                   onClick={() => setCurrentTimeSec(0)}
-                  className="rounded-full border border-white/10 bg-[#09090B] px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white"
+                  className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 text-xs font-medium text-[#111111]/70 hover:text-[#111111]"
                 >
                   Restart
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsMuted((v) => !v)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#09090B] text-zinc-300 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-[#F7F7F5] text-[#111111]/70 hover:text-[#111111]"
                   aria-label={isMuted ? "Unmute" : "Mute"}
                   title={isMuted ? "Unmute audio" : "Mute audio"}
                 >
                   {isMuted ? (
-                    <VolumeX className="h-3.5 w-3.5 text-zinc-400" />
+                    <VolumeX className="h-3.5 w-3.5 text-[#111111]/55" />
                   ) : (
-                    <Volume2 className="h-3.5 w-3.5 text-violet-400" />
+                    <Volume2 className="h-3.5 w-3.5 text-[#D9232E]" />
                   )}
                 </button>
               </div>
 
-              <span className="text-xs text-zinc-400">
+              <span className="text-xs text-[#111111]/55">
                 {activeProject.aspectRatio} · {activeProject.resolution}
               </span>
             </div>
@@ -1095,8 +1095,8 @@ export function FullStudioWorkspace() {
         </main>
 
         {/* RIGHT COLUMN: SIMPLE CUSTOMIZER */}
-        <aside className="flex flex-col rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
-          <div className="flex gap-1 overflow-x-auto border-b border-white/[0.08] pb-3">
+        <aside className="flex flex-col rounded-3xl border border-black/10 bg-white p-4 lg:col-span-4">
+          <div className="flex gap-1 overflow-x-auto border-b border-black/[0.08] pb-3">
             {(activeProject.mode === "launch_video"
               ? ([
                   { id: "launch", label: "Launch Brand", icon: Film },
@@ -1115,8 +1115,8 @@ export function FullStudioWorkspace() {
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
                   tab === item.id
-                    ? "bg-white text-[#09090B]"
-                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#111111]/55 hover:bg-black/[0.06] hover:text-[#111111]"
                 )}
               >
                 <item.icon className="h-3.5 w-3.5" />
@@ -1129,7 +1129,7 @@ export function FullStudioWorkspace() {
             {tab === "captions" && (
               <>
                 <div>
-                  <p className="mb-2 font-semibold text-zinc-300">
+                  <p className="mb-2 font-semibold text-[#111111]/70">
                     Caption Style
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -1160,8 +1160,8 @@ export function FullStudioWorkspace() {
                         className={cn(
                           "rounded-2xl border px-3 py-2.5 text-left font-semibold transition",
                           activeProject.captions.style === st.id
-                            ? "border-violet-500 bg-violet-500/20 text-white"
-                            : "border-white/10 bg-[#09090B] text-zinc-300 hover:border-white/25"
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-black/10 bg-[#F7F7F5] text-[#111111]/70 hover:border-black/25"
                         )}
                       >
                         {st.label}
@@ -1171,7 +1171,7 @@ export function FullStudioWorkspace() {
                 </div>
 
                 <div>
-                  <p className="mb-2 font-semibold text-zinc-300">
+                  <p className="mb-2 font-semibold text-[#111111]/70">
                     Highlight Color
                   </p>
                   <div className="flex items-center gap-2.5">
@@ -1224,13 +1224,13 @@ export function FullStudioWorkspace() {
                         )
                       }
                       title="Custom highlight color"
-                      className="h-7 w-9 cursor-pointer rounded border border-white/20 bg-transparent"
+                      className="h-7 w-9 cursor-pointer rounded border border-black/20 bg-transparent"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <p className="mb-2 font-semibold text-zinc-300">
+                  <p className="mb-2 font-semibold text-[#111111]/70">
                     Caption Placement
                   </p>
                   <div className="grid grid-cols-3 gap-2">
@@ -1257,8 +1257,8 @@ export function FullStudioWorkspace() {
                         className={cn(
                           "rounded-xl border py-2 font-semibold transition",
                           Math.abs(activeProject.captions.positionY - pos.y) <= 8
-                            ? "border-violet-500 bg-violet-500/20 text-white"
-                            : "border-white/10 bg-[#09090B] text-zinc-400"
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-black/10 bg-[#F7F7F5] text-[#111111]/55"
                         )}
                       >
                         {pos.label}
@@ -1268,7 +1268,7 @@ export function FullStudioWorkspace() {
                 </div>
 
                 <div>
-                  <p className="mb-2 font-semibold text-zinc-300">
+                  <p className="mb-2 font-semibold text-[#111111]/70">
                     Language Preview (90+ Auto-Detected)
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -1291,8 +1291,8 @@ export function FullStudioWorkspace() {
                         className={cn(
                           "rounded-full border px-3 py-1 font-medium transition",
                           activeProject.captions.language === lang
-                            ? "border-violet-500 bg-violet-500/20 text-white"
-                            : "border-white/10 bg-[#09090B] text-zinc-400 hover:text-white"
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-black/10 bg-[#F7F7F5] text-[#111111]/55 hover:text-[#111111]"
                         )}
                       >
                         {lang}
@@ -1307,8 +1307,8 @@ export function FullStudioWorkspace() {
               <>
                 {activeProject.mode !== "launch_video" && (
                   <>
-                    <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
-                      <p className="font-semibold text-white">
+                    <div className="space-y-2.5 rounded-2xl border border-black/10 bg-[#F7F7F5] p-3.5">
+                      <p className="font-semibold text-[#111111]">
                         Add Motion Graphic at {currentTimeSec.toFixed(1)}s
                       </p>
                       <div className="flex gap-1.5">
@@ -1317,7 +1317,7 @@ export function FullStudioWorkspace() {
                           onChange={(e) =>
                             setNewGraphicType(e.target.value as MotionGraphicType)
                           }
-                          className="rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                          className="rounded-xl border border-black/10 bg-[#F7F7F5] px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none"
                         >
                           <option value="StatCounterCard">Stat Card</option>
                           <option value="HookHeadline">Hook Title</option>
@@ -1329,7 +1329,7 @@ export function FullStudioWorkspace() {
                           value={newGraphicTitle}
                           onChange={(e) => setNewGraphicTitle(e.target.value)}
                           placeholder="Headline text"
-                          className="flex-1 rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                          className="flex-1 rounded-xl border border-black/10 bg-[#F7F7F5] px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none"
                         />
                       </div>
                       <button
@@ -1360,7 +1360,7 @@ export function FullStudioWorkspace() {
                             `added "${newGraphicTitle}"`
                           );
                         }}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2 font-semibold text-white hover:bg-violet-500"
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#111111] py-2 font-semibold text-white hover:bg-[#333333]"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add Motion Graphic
                       </button>
@@ -1368,21 +1368,21 @@ export function FullStudioWorkspace() {
 
                     {activeProject.motionGraphics.length > 0 && (
                       <div className="space-y-2">
-                        <p className="font-semibold text-zinc-300">
+                        <p className="font-semibold text-[#111111]/70">
                           Motion Graphics ({activeProject.motionGraphics.length})
                         </p>
                         {activeProject.motionGraphics.map((mg) => (
                           <div
                             key={mg.id}
-                            className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-3 py-2.5"
+                            className="flex items-center justify-between rounded-2xl border border-black/10 bg-[#F7F7F5] px-3 py-2.5"
                           >
                             <button
                               type="button"
                               onClick={() => setCurrentTimeSec(mg.startSec + 0.1)}
                               className="text-left"
                             >
-                              <p className="font-semibold text-white">{mg.title}</p>
-                              <p className="text-[11px] text-zinc-500">
+                              <p className="font-semibold text-[#111111]">{mg.title}</p>
+                              <p className="text-[11px] text-[#111111]/50">
                                 {mg.startSec}s – {mg.endSec}s
                               </p>
                             </button>
@@ -1400,7 +1400,7 @@ export function FullStudioWorkspace() {
                                   `removed "${mg.title}"`
                                 )
                               }
-                              className="rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
+                              className="rounded-lg p-1.5 text-[#111111]/50 hover:bg-red-500/15 hover:text-red-400"
                               aria-label="Delete motion graphic"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1413,7 +1413,7 @@ export function FullStudioWorkspace() {
                     <button
                       type="button"
                       onClick={() => sendPrompt("Add AI B-roll visual")}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-violet-500/40 bg-violet-500/15 py-2.5 font-semibold text-violet-200 transition hover:bg-violet-500/25"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-black/20 bg-black/[0.06] py-2.5 font-semibold text-[#111111] transition hover:bg-black/10"
                     >
                       <Sparkles className="h-3.5 w-3.5" /> Add AI Visual B-Roll
                     </button>
@@ -1421,7 +1421,7 @@ export function FullStudioWorkspace() {
                 )}
 
                 <div>
-                  <p className="mb-2 font-semibold text-zinc-300">
+                  <p className="mb-2 font-semibold text-[#111111]/70">
                     Filters & Color Grading
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -1470,8 +1470,8 @@ export function FullStudioWorkspace() {
                         className={cn(
                           "rounded-2xl border px-3 py-2.5 text-left font-medium transition",
                           activeProject.fx.colorPreset === preset.id
-                            ? "border-violet-500 bg-violet-500/20 text-white"
-                            : "border-white/10 bg-[#09090B] text-zinc-300 hover:border-white/25"
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-black/10 bg-[#F7F7F5] text-[#111111]/70 hover:border-black/25"
                         )}
                       >
                         {preset.label}
@@ -1485,7 +1485,7 @@ export function FullStudioWorkspace() {
             {tab === "transcript" && (
               <>
                 {/* 3 Clear Script Modes: Jump | Edit | Cut */}
-                <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#09090B] p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-2xl border border-black/10 bg-[#F7F7F5] p-1">
                   {(
                     [
                       { id: "jump", label: "Jump" },
@@ -1505,8 +1505,8 @@ export function FullStudioWorkspace() {
                         scriptMode === m.id
                           ? m.id === "cut"
                             ? "bg-red-500 text-white"
-                            : "bg-violet-600 text-white"
-                          : "text-zinc-400 hover:text-white"
+                            : "bg-[#111111] text-white"
+                          : "text-[#111111]/55 hover:text-[#111111]"
                       )}
                     >
                       {m.label}
@@ -1535,25 +1535,25 @@ export function FullStudioWorkspace() {
                       );
                       setEditingWordId(null);
                     }}
-                    className="flex gap-1.5 rounded-2xl border border-violet-500/40 bg-[#09090B] p-2"
+                    className="flex gap-1.5 rounded-2xl border border-black/20 bg-[#F7F7F5] p-2"
                   >
                     <input
                       type="text"
                       value={editingWordVal}
                       onChange={(e) => setEditingWordVal(e.target.value)}
                       autoFocus
-                      className="flex-1 rounded-xl bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                      className="flex-1 rounded-xl bg-[#F7F7F5] px-2.5 py-1.5 text-xs text-[#111111] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="rounded-xl bg-violet-600 px-3 py-1.5 font-semibold text-white"
+                      className="rounded-xl bg-[#111111] px-3 py-1.5 font-semibold text-white"
                     >
                       Save
                     </button>
                   </form>
                 )}
 
-                <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
+                <div className="flex flex-wrap gap-1.5 rounded-2xl border border-black/10 bg-[#F7F7F5] p-3.5">
                   {activeProject.captions.words.map((w) => {
                     const activeNow =
                       currentTimeSec >= w.startSec && currentTimeSec <= w.endSec;
@@ -1591,8 +1591,8 @@ export function FullStudioWorkspace() {
                           w.deleted
                             ? "bg-red-500/15 text-red-400 line-through opacity-50"
                             : activeNow
-                            ? "bg-violet-600 font-semibold text-white"
-                            : "bg-[#18181F] text-zinc-200 hover:bg-white/15"
+                            ? "bg-[#111111] font-semibold text-white"
+                            : "bg-[#F1F1EF] text-[#111111]/80 hover:bg-black/15"
                         )}
                       >
                         {w.text}
@@ -1602,9 +1602,9 @@ export function FullStudioWorkspace() {
                 </div>
 
                 {/* Replace / Sync Custom Script for Uploaded Videos */}
-                <div className="space-y-2 rounded-2xl border border-white/10 bg-[#09090B] p-3">
-                  <p className="inline-flex items-center gap-1.5 font-semibold text-zinc-300">
-                    <Edit3 className="h-3.5 w-3.5 text-violet-400" />
+                <div className="space-y-2 rounded-2xl border border-black/10 bg-[#F7F7F5] p-3">
+                  <p className="inline-flex items-center gap-1.5 font-semibold text-[#111111]/70">
+                    <Edit3 className="h-3.5 w-3.5 text-[#D9232E]" />
                     Paste or Replace Full Caption Script
                   </p>
                   <textarea
@@ -1612,13 +1612,13 @@ export function FullStudioWorkspace() {
                     value={fullScriptDraft}
                     onChange={(e) => setFullScriptDraft(e.target.value)}
                     placeholder="Type or paste custom caption words to auto-sync across this video…"
-                    className="w-full resize-none rounded-xl border border-white/10 bg-[#14141A] p-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none"
+                    className="w-full resize-none rounded-xl border border-black/10 bg-[#F7F7F5] p-2 text-xs text-[#111111] placeholder:text-[#111111]/50 focus:outline-none"
                   />
                   <button
                     type="button"
                     disabled={!fullScriptDraft.trim()}
                     onClick={handleSyncCustomScript}
-                    className="w-full rounded-xl bg-white/10 py-1.5 font-semibold text-white transition hover:bg-violet-600 disabled:opacity-40"
+                    className="w-full rounded-xl bg-[#111111] py-1.5 font-semibold text-white transition hover:bg-[#333333] disabled:opacity-40"
                   >
                     Sync Script to Video
                   </button>
@@ -1628,9 +1628,9 @@ export function FullStudioWorkspace() {
 
             {tab === "launch" && (
               <>
-                <div className="rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
-                  <p className="font-semibold text-white">Launch Style</p>
-                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                <div className="rounded-2xl border border-black/10 bg-[#F7F7F5] p-3.5">
+                  <p className="font-semibold text-[#111111]">Launch Style</p>
+                  <p className="mt-0.5 text-[11px] text-[#111111]/55">
                     Switch between any of the 25 HeavenClip Launch styles.
                   </p>
                   <div className="mt-3 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
@@ -1647,8 +1647,8 @@ export function FullStudioWorkspace() {
                         className={cn(
                           "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                           activeProject.launchConfig?.styleId === st.id
-                            ? "border-violet-500 bg-violet-500/20 text-white"
-                            : "border-white/10 bg-[#14141A] text-zinc-300 hover:text-white"
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : "border-black/10 bg-[#F7F7F5] text-[#111111]/70 hover:text-[#111111]"
                         )}
                       >
                         {st.name.replace(" Launch", "")}
@@ -1659,8 +1659,8 @@ export function FullStudioWorkspace() {
 
                 {activeProject.launchConfig && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-3.5 py-2.5">
-                      <span className="font-semibold text-zinc-200">
+                    <div className="flex items-center justify-between rounded-2xl border border-black/10 bg-[#F7F7F5] px-3.5 py-2.5">
+                      <span className="font-semibold text-[#111111]/80">
                         Brand Accent Color
                       </span>
                       <input
@@ -1681,16 +1681,16 @@ export function FullStudioWorkspace() {
                             `brand color → ${e.target.value}`
                           )
                         }
-                        className="h-7 w-11 cursor-pointer rounded border border-white/20 bg-transparent"
+                        className="h-7 w-11 cursor-pointer rounded border border-black/20 bg-transparent"
                       />
                     </div>
 
                     {activeProject.launchConfig.scenes.map((sc, idx) => (
                       <div
                         key={sc.id}
-                        className="rounded-2xl border border-white/10 bg-[#09090B] p-3"
+                        className="rounded-2xl border border-black/10 bg-[#F7F7F5] p-3"
                       >
-                        <p className="text-[10px] font-semibold text-zinc-500">
+                        <p className="text-[10px] font-semibold text-[#111111]/50">
                           {sc.label}
                         </p>
                         <input
@@ -1714,7 +1714,7 @@ export function FullStudioWorkspace() {
                               `edited ${sc.label}`
                             );
                           }}
-                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-violet-500 focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#F7F7F5] px-2.5 py-1.5 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
                         />
                       </div>
                     ))}
@@ -1729,7 +1729,7 @@ export function FullStudioWorkspace() {
       {/* CLEAN EXPORT MODAL */}
       {exportOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-white/12 bg-[#121216] p-6 text-white shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl border border-black/12 bg-white p-6 text-[#111111] shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">Export Video</h3>
               <button
@@ -1738,13 +1738,13 @@ export function FullStudioWorkspace() {
                   setExportOpen(false);
                   setExportDoneMsg(null);
                 }}
-                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                className="rounded-full p-1.5 text-[#111111]/55 hover:bg-black/10 hover:text-[#111111]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#111111]/55">
               Choose quality and download your finished edit.
             </p>
 
@@ -1763,8 +1763,8 @@ export function FullStudioWorkspace() {
                   className={cn(
                     "rounded-2xl border py-2.5 text-xs font-semibold transition",
                     activeProject.resolution === res
-                      ? "border-violet-500 bg-violet-500/20 text-white"
-                      : "border-white/10 bg-[#09090B] text-zinc-400"
+                      ? "border-[#111111] bg-[#111111] text-white"
+                      : "border-black/10 bg-[#F7F7F5] text-[#111111]/55"
                   )}
                 >
                   {res === "4K" ? "4K Ultra HD" : "1080p Full HD"}
@@ -1777,7 +1777,7 @@ export function FullStudioWorkspace() {
                 type="button"
                 disabled={renderingWebm}
                 onClick={handleBrowserVideoExport}
-                className="flex w-full items-center justify-between rounded-2xl bg-violet-600 px-4 py-3.5 text-left text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-60"
+                className="flex w-full items-center justify-between rounded-2xl bg-[#111111] px-4 py-3.5 text-left text-sm font-semibold text-white transition hover:bg-[#333333] disabled:opacity-60"
               >
                 <div>
                   <p>
@@ -1785,7 +1785,7 @@ export function FullStudioWorkspace() {
                       ? `Rendering video… ${renderProgress}%`
                       : `Download Video (${activeProject.resolution})`}
                   </p>
-                  <p className="text-[11px] font-normal text-violet-200">
+                  <p className="text-[11px] font-normal text-white/70">
                     Ready to post on Reels, TikTok & Shorts
                   </p>
                 </div>
@@ -1793,10 +1793,10 @@ export function FullStudioWorkspace() {
               </button>
 
               {renderingWebm && (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
                   <div
                     style={{ width: `${renderProgress}%` }}
-                    className="h-full rounded-full bg-violet-400 transition-all"
+                    className="h-full rounded-full bg-[#111111] transition-all"
                   />
                 </div>
               )}
@@ -1812,7 +1812,7 @@ export function FullStudioWorkspace() {
                   );
                   setExportDoneMsg("Subtitles (.srt) downloaded!");
                 }}
-                className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-4 py-3 text-left text-xs font-semibold text-zinc-200 hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-between rounded-2xl border border-black/10 bg-[#F7F7F5] px-4 py-3 text-left text-xs font-semibold text-[#111111]/80 hover:bg-black/[0.06]"
               >
                 <span>Download Subtitles (.srt)</span>
                 <Download className="h-3.5 w-3.5" />
@@ -1820,7 +1820,7 @@ export function FullStudioWorkspace() {
             </div>
 
             {exportDoneMsg && (
-              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-medium text-emerald-300">
+              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
                 <Check className="h-4 w-4 shrink-0" />
                 <span>{exportDoneMsg}</span>
               </div>

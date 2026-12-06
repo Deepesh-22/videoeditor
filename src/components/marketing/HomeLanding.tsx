@@ -3,14 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  Check,
-  Globe,
-  Sparkles,
-  Upload,
-  Wand2,
-} from "lucide-react";
+import { ArrowRight, Check, Globe, Upload } from "lucide-react";
 import { StageRenderer } from "@/components/studio/StageRenderer";
 import { PremotioHeroSection } from "@/components/marketing/PremotioHeroSection";
 import { ScrollableReelsShowcase } from "@/components/marketing/ScrollableReelsShowcase";
@@ -50,8 +43,6 @@ export function HomeLanding() {
 
   // Before / After playback timer
   const [reelTime, setReelTime] = useState(1.2);
-
-  // Before / After Interactive Showcase state
   const [showBeforeRaw, setShowBeforeRaw] = useState(false);
 
   // 3-Step Workflow state
@@ -192,7 +183,9 @@ export function HomeLanding() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt: trimmed || "Turn my video into an engaging short with bold captions, hooks, and motion graphics",
+          prompt:
+            trimmed ||
+            "Turn my video into an engaging short with bold captions, hooks, and motion graphics",
           selectedChips: heroPills,
           strictCapabilities: heroPills.length > 0,
           currentSpec: baseSpec,
@@ -247,7 +240,7 @@ export function HomeLanding() {
   };
 
   return (
-    <div>
+    <div className="bg-[#F7F7F5] text-[#111111]">
       {/* 1. UNIFIED PREMOTIO HERO INTEGRATED WITH HEAVENCLIP SEARCH ENGINE */}
       <PremotioHeroSection
         prompt={heroPrompt}
@@ -264,31 +257,34 @@ export function HomeLanding() {
       {/* 2. 3D CURVED SCROLLABLE REELS SHOWCASE ("Edited with HeavenClip") */}
       <ScrollableReelsShowcase />
 
-      <div className="heaven-hero-glow pt-4">
-      {/* 3. LAUNCH VIDEO CROSS-SELL BANNER */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="rounded-3xl border border-violet-500/25 bg-gradient-to-r from-[#161326] via-[#121218] to-[#121216] p-6 sm:p-10">
+      {/* 3. LAUNCH VIDEO EDITORIAL BANNER */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="rounded-[32px] border border-black/[0.08] bg-white p-7 shadow-[0_20px_60px_-28px_rgba(0,0,0,0.08)] sm:p-11">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
-                <Globe className="h-3.5 w-3.5" />
-                HeavenClip Launch
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 text-[11px] font-medium tracking-[-0.01em] text-[#111111]">
+                <Globe className="h-3.5 w-3.5 text-[#D9232E]" />
+                <span>HeavenClip Launch</span>
               </span>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Create launch videos with HeavenClip, too.
+
+              <h2 className="mt-4 text-3xl font-medium leading-[1.02] tracking-[-0.045em] text-[#111111] sm:text-[44px]">
+                Create launch videos
+                <br />
+                from any <span className="font-normal">(link)</span>
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-                Turn your website into a branded launch video in minutes. Just
-                paste your link, choose a style, and let AI do the rest.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#111111]/60 sm:text-[15px]">
+                Turn your website into a branded launch video in minutes. Paste
+                your domain, pick a motion style, and let the agent extract your
+                colours, fonts, and copy automatically.
               </p>
 
-              <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
                 <input
                   type="text"
                   value={quickLaunchUrl}
                   onChange={(e) => setQuickLaunchUrl(e.target.value)}
                   placeholder="Paste your website link (e.g. linear.app)"
-                  className="flex-1 rounded-full border border-white/12 bg-[#09090B] px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                  className="flex-1 rounded-full border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/40 focus:border-[#111111] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
@@ -323,10 +319,10 @@ export function HomeLanding() {
                       router.push("/launch-video");
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#27272A]"
                 >
                   <span>
-                    {quickLaunchUrl.trim() ? "Make launch video" : "Learn more"}
+                    {quickLaunchUrl.trim() ? "Make launch video" : "Explore launch"}
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
@@ -334,28 +330,43 @@ export function HomeLanding() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/10 bg-[#09090B]/80 p-4">
-                <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Zero setup · 25 launch styles</span>
+              <div className="rounded-[24px] border border-black/[0.07] bg-[#F7F7F5] p-5">
+                <div className="flex items-center justify-between text-xs text-[#111111]/60">
+                  <span>Zero setup · 25 motion styles</span>
                   <Link
                     href="/launch-video"
-                    className="font-semibold text-violet-400 hover:underline"
+                    className="font-medium text-[#111111] underline underline-offset-4 hover:opacity-70"
                   >
-                    Explore styles →
+                    View all styles →
                   </Link>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
-                    <p className="font-bold text-white">Colours</p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">Auto hex</p>
+                <div className="mt-4 grid grid-cols-3 gap-2.5 text-left text-xs">
+                  <div className="rounded-2xl border border-black/[0.07] bg-white p-3.5">
+                    <span className="font-mono text-[10px] text-[#111111]/40">
+                      01
+                    </span>
+                    <p className="mt-1 font-semibold text-[#111111]">Colours</p>
+                    <p className="mt-0.5 text-[11px] text-[#111111]/55">
+                      Auto hex
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
-                    <p className="font-bold text-white">Aa Fonts</p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">Matched</p>
+                  <div className="rounded-2xl border border-black/[0.07] bg-white p-3.5">
+                    <span className="font-mono text-[10px] text-[#111111]/40">
+                      02
+                    </span>
+                    <p className="mt-1 font-semibold text-[#111111]">Aa Fonts</p>
+                    <p className="mt-0.5 text-[11px] text-[#111111]/55">
+                      Matched
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
-                    <p className="font-bold text-white">Content</p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">6 scenes</p>
+                  <div className="rounded-2xl border border-black/[0.07] bg-white p-3.5">
+                    <span className="font-mono text-[10px] text-[#111111]/40">
+                      03
+                    </span>
+                    <p className="mt-1 font-semibold text-[#111111]">Content</p>
+                    <p className="mt-0.5 text-[11px] text-[#111111]/55">
+                      6 scenes
+                    </p>
                   </div>
                 </div>
               </div>
@@ -366,13 +377,18 @@ export function HomeLanding() {
 
       {/* 4. BEFORE / AFTER INTERACTIVE SHOWCASE */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="space-y-8 lg:col-span-7">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                No plugins. No extra AI tools.
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+                All-in-one studio
+              </p>
+              <h2 className="mt-2 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[52px]">
+                No plugins.
+                <br />
+                No extra <span className="font-normal">(tools)</span>
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#111111]/60 sm:text-[15.5px]">
                 Your footage gets a whole new feel — captions, motion graphics,
                 and AI visuals brought together automatically in one clean
                 workspace.
@@ -382,30 +398,37 @@ export function HomeLanding() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {[
                 {
+                  num: "01",
                   title: "Dynamic Captions",
-                  desc: "Make every word easier to follow across 90+ auto-detected languages.",
+                  desc: "Make every word effortless to follow across 90+ auto-detected languages.",
                 },
                 {
+                  num: "02",
                   title: "Motion Graphics",
-                  desc: "Bring key moments, numbers, and hooks to life automatically.",
+                  desc: "Bring key moments, numbers, and hooks into crisp kinetic focus.",
                 },
                 {
+                  num: "03",
                   title: "AI Visuals & B-Roll",
                   desc: "Give important spoken moments extra visual impact without stock hunting.",
                 },
                 {
+                  num: "04",
                   title: "Chat-to-Edit Control",
-                  desc: "Want a change? Just describe it in plain words and refine instantly.",
+                  desc: "Want a change? Describe it in plain words and refine instantly.",
                 },
               ].map((item) => (
                 <div
                   key={item.title}
-                  className="rounded-2xl border border-white/10 bg-[#121216] p-5"
+                  className="rounded-[24px] border border-black/[0.08] bg-white p-5 shadow-[0_12px_36px_-22px_rgba(0,0,0,0.08)]"
                 >
-                  <h3 className="text-base font-semibold text-white">
+                  <span className="font-mono text-[11px] text-[#111111]/40">
+                    {item.num}
+                  </span>
+                  <h3 className="mt-2 text-base font-semibold tracking-[-0.02em] text-[#111111]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#111111]/60">
                     {item.desc}
                   </p>
                 </div>
@@ -414,15 +437,15 @@ export function HomeLanding() {
           </div>
 
           <div className="flex flex-col items-center lg:col-span-5">
-            <div className="mb-4 inline-flex items-center rounded-full border border-white/10 bg-[#121216] p-1">
+            <div className="mb-5 inline-flex items-center rounded-full border border-black/[0.08] bg-white p-1 shadow-[0_6px_20px_rgba(0,0,0,0.04)]">
               <button
                 type="button"
                 onClick={() => setShowBeforeRaw(true)}
                 className={cn(
-                  "rounded-full px-4 py-1.5 text-xs font-semibold transition",
+                  "rounded-full px-4 py-1.5 text-xs font-medium transition",
                   showBeforeRaw
-                    ? "bg-white text-[#09090B]"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#111111]/60 hover:text-[#111111]"
                 )}
               >
                 BEFORE (Raw)
@@ -431,17 +454,17 @@ export function HomeLanding() {
                 type="button"
                 onClick={() => setShowBeforeRaw(false)}
                 className={cn(
-                  "rounded-full px-4 py-1.5 text-xs font-semibold transition",
+                  "rounded-full px-4 py-1.5 text-xs font-medium transition",
                   !showBeforeRaw
-                    ? "bg-violet-600 text-white"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#111111]/60 hover:text-[#111111]"
                 )}
               >
                 AFTER (HeavenClip)
               </button>
             </div>
 
-            <div className="w-full max-w-[270px]">
+            <div className="w-full max-w-[276px] rounded-[34px] border border-black/[0.1] bg-[#050506] p-2 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.32)]">
               <StageRenderer
                 spec={SAMPLE_PROJECTS[0]}
                 currentTimeSec={reelTime}
@@ -452,13 +475,17 @@ export function HomeLanding() {
         </div>
       </section>
 
-      {/* 5. THREE-STEP INTERACTIVE WORKFLOW ("Your video, fully edited in three steps.") */}
+      {/* 5. THREE-STEP INTERACTIVE WORKFLOW */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            Your video, fully edited in three steps.
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+            Workflow
+          </p>
+          <h2 className="mt-2 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[54px]">
+            Your video, finished in three{" "}
+            <span className="font-normal">(steps)</span>
           </h2>
-          <p className="mt-3 text-sm text-zinc-400 sm:text-base">
+          <p className="mt-3 text-sm text-[#111111]/60 sm:text-[15.5px]">
             Upload raw camera footage, pick what you want done, and export in
             4K.
           </p>
@@ -466,15 +493,15 @@ export function HomeLanding() {
 
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Step 1: Drop your video */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-6">
+          <div className="flex flex-col justify-between rounded-[28px] border border-black/[0.08] bg-white p-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)]">
             <div>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/20 text-sm font-bold text-violet-300">
-                1
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-xs font-medium text-white">
+                01
               </span>
-              <h3 className="mt-4 text-xl font-bold text-white">
+              <h3 className="mt-4 text-xl font-medium tracking-[-0.03em] text-[#111111]">
                 Drop your video
               </h3>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-[#111111]/60">
                 Upload raw vertical or camera footage directly from your device.
               </p>
 
@@ -492,29 +519,29 @@ export function HomeLanding() {
               <button
                 type="button"
                 onClick={() => stepFileRef.current?.click()}
-                className="mt-5 flex w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-[#09090B] px-4 py-10 text-center transition hover:border-violet-500/60 hover:bg-white/[0.02]"
+                className="mt-5 flex w-full flex-col items-center justify-center rounded-[22px] border border-dashed border-black/20 bg-[#F7F7F5] px-4 py-10 text-center transition hover:border-[#111111] hover:bg-black/[0.03]"
               >
-                <Upload className="h-7 w-7 text-violet-400" />
-                <span className="mt-3 text-sm font-semibold text-white">
+                <Upload className="h-6 w-6 text-[#111111]" />
+                <span className="mt-3 text-sm font-medium text-[#111111]">
                   {uploadedName || "Drop your video here"}
                 </span>
-                <span className="mt-1 text-xs text-zinc-500">
+                <span className="mt-1 text-xs text-[#111111]/50">
                   or click to upload
                 </span>
-                <div className="mt-4 flex flex-wrap justify-center gap-1.5 text-[10px] font-semibold uppercase text-zinc-400">
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5">
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5 text-[10px] font-medium uppercase text-[#111111]/65">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5">
                     MP4
                   </span>
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5">
                     MOV
                   </span>
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5">
                     AVI
                   </span>
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5">
+                  <span className="rounded-full border border-black/10 bg-white px-2.5 py-0.5">
                     WEBM
                   </span>
-                  <span className="rounded-md bg-violet-500/20 px-2 py-0.5 text-violet-300">
+                  <span className="rounded-full bg-[#111111] px-2.5 py-0.5 text-white">
                     up to 4K
                   </span>
                 </div>
@@ -523,34 +550,34 @@ export function HomeLanding() {
           </div>
 
           {/* Step 2: Describe what to edit */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-6">
+          <div className="flex flex-col justify-between rounded-[28px] border border-black/[0.08] bg-white p-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)]">
             <div>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/20 text-sm font-bold text-violet-300">
-                2
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-xs font-medium text-white">
+                02
               </span>
-              <h3 className="mt-4 text-xl font-bold text-white">
+              <h3 className="mt-4 text-xl font-medium tracking-[-0.03em] text-[#111111]">
                 Describe what to edit
               </h3>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-[#111111]/60">
                 Type a short instruction or toggle quick AI options.
               </p>
 
-              <div className="mt-5 rounded-2xl border border-white/10 bg-[#09090B] p-3">
+              <div className="mt-5 rounded-[20px] border border-black/[0.08] bg-[#F7F7F5] p-3.5">
                 <textarea
                   rows={2}
                   value={stepPrompt}
                   onChange={(e) => setStepPrompt(e.target.value)}
-                  className="w-full resize-none bg-transparent text-xs text-white focus:outline-none"
+                  className="w-full resize-none bg-transparent text-xs leading-relaxed text-[#111111] focus:outline-none"
                 />
-                <div className="mt-2 flex items-center justify-between border-t border-white/[0.07] pt-2">
-                  <span className="text-[11px] font-medium text-violet-300">
+                <div className="mt-2 flex items-center justify-between border-t border-black/[0.07] pt-2.5">
+                  <span className="text-[11px] font-medium text-[#111111]/60">
                     Auto mode
                   </span>
                   <button
                     type="button"
                     disabled={generatingStep}
                     onClick={handleGenerateFromSteps}
-                    className="rounded-full bg-violet-600 px-3.5 py-1 text-xs font-semibold text-white transition hover:bg-violet-500"
+                    className="rounded-full bg-[#111111] px-3.5 py-1 text-xs font-medium text-white transition hover:bg-[#27272A]"
                   >
                     {generatingStep ? "Generating…" : "Generate"}
                   </button>
@@ -568,8 +595,8 @@ export function HomeLanding() {
                       className={cn(
                         "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                         active
-                          ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
-                          : "border-white/10 bg-[#09090B] text-zinc-400 hover:text-white"
+                          ? "border-[#111111] bg-[#111111] text-white"
+                          : "border-black/10 bg-[#F7F7F5] text-[#111111]/65 hover:text-[#111111]"
                       )}
                     >
                       {chip}
@@ -581,19 +608,19 @@ export function HomeLanding() {
           </div>
 
           {/* Step 3: Get a fully edited video */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-6">
+          <div className="flex flex-col justify-between rounded-[28px] border border-black/[0.08] bg-white p-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)]">
             <div>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/20 text-sm font-bold text-violet-300">
-                3
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-xs font-medium text-white">
+                03
               </span>
-              <h3 className="mt-4 text-xl font-bold text-white">
+              <h3 className="mt-4 text-xl font-medium tracking-[-0.03em] text-[#111111]">
                 Get a fully edited video
               </h3>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-[#111111]/60">
                 Review your finished short-form edit and export in up to 4K.
               </p>
 
-              <ul className="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-[#09090B] p-4 text-xs text-zinc-200">
+              <ul className="mt-5 space-y-2.5 rounded-[20px] border border-black/[0.07] bg-[#F7F7F5] p-4 text-xs text-[#111111]">
                 {[
                   {
                     label: "Silences removed",
@@ -633,13 +660,13 @@ export function HomeLanding() {
                       className={cn(
                         "flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
                         line.on
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : "bg-white/10 text-zinc-500"
+                          ? "bg-[#111111] text-white"
+                          : "bg-black/10 text-[#111111]/35"
                       )}
                     >
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
-                    <span className={cn(!line.on && "text-zinc-500")}>
+                    <span className={cn(!line.on && "text-[#111111]/40")}>
                       {line.label}
                     </span>
                   </li>
@@ -650,10 +677,10 @@ export function HomeLanding() {
             <button
               type="button"
               onClick={handleGenerateFromSteps}
-              className="mt-6 flex w-full items-center justify-between rounded-full bg-white px-5 py-3 text-xs font-bold text-[#09090B] transition hover:bg-zinc-200"
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#111111] px-5 py-3 text-xs font-medium text-white transition hover:bg-[#27272A]"
             >
               <span>Ready to export · Open Editor</span>
-              <span className="rounded-full bg-[#09090B] px-2.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#111111]">
                 4K
               </span>
             </button>
@@ -666,7 +693,6 @@ export function HomeLanding() {
 
       {/* 7. FAQ */}
       <FaqSection />
-      </div>
     </div>
   );
 }

@@ -21,28 +21,28 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="heaven-hero-glow flex min-h-screen items-center justify-center bg-[#09090B] p-4 text-[#FAFAFA]">
-      <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#121216] p-8 shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] p-4 text-[#111111]">
+      <div className="relative w-full max-w-md rounded-[28px] border border-black/[0.08] bg-white p-8 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.12)]">
         <Link
           href="/"
-          className="absolute right-5 top-5 rounded-full p-2 text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="absolute right-5 top-5 rounded-full p-2 text-[#111111]/45 transition hover:bg-black/5 hover:text-[#111111]"
           aria-label="Close"
         >
           <X className="h-4 w-4" />
         </Link>
 
-        <HeavenClipLogo size={28} />
+        <HeavenClipLogo size={28} variant="light" />
 
-        <h1 className="mt-6 text-2xl font-bold text-white">
-          Sign in to continue
+        <h1 className="mt-6 text-2xl font-medium tracking-[-0.035em] text-[#111111]">
+          Sign in to <span className="font-normal">(continue)</span>
         </h1>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-[#111111]/55">
           Welcome back. Sign in to start editing.
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-400">
+            <label className="block text-xs font-medium text-[#111111]/65">
               Email
             </label>
             <input
@@ -51,18 +51,18 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-2xl border border-white/12 bg-[#09090B] px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-2xl border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/35 focus:border-[#111111] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-zinc-400">
+              <label className="text-xs font-medium text-[#111111]/65">
                 Password
               </label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-violet-400 hover:text-violet-300"
+                className="text-xs font-medium text-[#111111] underline underline-offset-4 hover:opacity-70"
               >
                 Forgot password?
               </Link>
@@ -73,22 +73,22 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-2xl border border-white/12 bg-[#09090B] px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-2xl border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#111111]/35 focus:border-[#111111] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-full bg-white py-3 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200"
+            className="w-full rounded-full bg-[#111111] py-3 text-sm font-medium text-white transition hover:bg-[#27272A]"
           >
             Sign In
           </button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-zinc-500">
-          <div className="h-px flex-1 bg-white/10" />
+        <div className="my-5 flex items-center gap-3 text-xs text-[#111111]/40">
+          <div className="h-px flex-1 bg-black/10" />
           <span>or</span>
-          <div className="h-px flex-1 bg-white/10" />
+          <div className="h-px flex-1 bg-black/10" />
         </div>
 
         <button
@@ -97,16 +97,16 @@ export default function LoginPage() {
             signInDemo("Creator", "google@heavenclip.com", "Creator");
             router.push("/editor");
           }}
-          className="w-full rounded-full border border-white/12 bg-[#09090B] py-2.5 text-xs font-semibold text-white transition hover:bg-white/10"
+          className="w-full rounded-full border border-black/12 bg-[#F7F7F5] py-2.5 text-xs font-medium text-[#111111] transition hover:bg-black/[0.06]"
         >
           Continue with Google
         </button>
 
-        <p className="mt-6 text-center text-xs text-zinc-400">
+        <p className="mt-6 text-center text-xs text-[#111111]/55">
           Don’t have an account?{" "}
           <Link
             href="/signup"
-            className="font-semibold text-violet-400 hover:underline"
+            className="font-semibold text-[#111111] underline underline-offset-4 hover:opacity-75"
           >
             Sign up
           </Link>

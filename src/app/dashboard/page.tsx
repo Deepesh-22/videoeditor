@@ -20,19 +20,19 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-        <section className="grid grid-cols-1 gap-6 rounded-3xl border border-white/10 bg-[#121216] p-6 sm:p-8 lg:grid-cols-12">
+        <section className="grid grid-cols-1 gap-6 rounded-[28px] border border-black/[0.08] bg-white p-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
+            <span className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 font-mono text-xs font-medium text-[#111111]">
               {user.plan} Plan
             </span>
-            <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
-              Welcome, {user.name}
+            <h1 className="mt-3 text-2xl font-medium tracking-[-0.04em] text-[#111111] sm:text-3xl">
+              Welcome, <span className="font-normal">({user.name})</span>
             </h1>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1.5 text-sm text-[#111111]/60">
               Start a new AI video edit or create a branded launch video from
               your website link.
             </p>
@@ -40,36 +40,36 @@ export default function DashboardPage() {
             <div className="mt-6 flex flex-wrap gap-2.5">
               <Link
                 href="/editor"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-zinc-200"
+                className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
               >
                 <Wand2 className="h-3.5 w-3.5" />
                 <span>New AI Video Edit</span>
               </Link>
               <Link
                 href="/launch-video"
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#09090B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex items-center gap-2 rounded-full border border-black/12 bg-[#F7F7F5] px-4 py-2.5 text-xs font-medium text-[#111111] transition hover:bg-black/[0.06]"
               >
-                <Globe className="h-3.5 w-3.5 text-violet-400" />
+                <Globe className="h-3.5 w-3.5 text-[#D9232E]" />
                 <span>New Launch Video</span>
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#09090B] p-5 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-[22px] border border-black/[0.07] bg-[#F7F7F5] p-5 lg:col-span-5">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-                <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <Sparkles className="h-3.5 w-3.5 text-[#D9232E]" />
                 Monthly Credits
               </span>
-              <span className="font-mono text-zinc-400">
+              <span className="font-mono text-[#111111]/55">
                 {user.credits} / {user.maxCredits} cr
               </span>
             </div>
 
-            <div className="my-4 h-2 w-full overflow-hidden rounded-full bg-white/10">
+            <div className="my-4 h-2 w-full overflow-hidden rounded-full bg-black/10">
               <div
                 style={{ width: `${creditPct}%` }}
-                className="h-full rounded-full bg-violet-500 transition-all"
+                className="h-full rounded-full bg-[#111111] transition-all"
               />
             </div>
 
@@ -80,7 +80,7 @@ export default function DashboardPage() {
                     key={tier}
                     type="button"
                     onClick={() => upgradePlan(tier)}
-                    className="rounded-full border border-white/12 bg-[#14141A] px-3 py-1 text-[11px] font-semibold text-zinc-200 transition hover:border-violet-500 hover:text-white"
+                    className="rounded-full border border-black/12 bg-white px-3 py-1 text-[11px] font-medium text-[#111111] transition hover:border-[#111111]"
                   >
                     {tier}
                   </button>
@@ -91,7 +91,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={signOut}
-                  className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-red-400"
+                  className="inline-flex items-center gap-1 text-xs text-[#111111]/55 hover:text-[#D9232E]"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Sign out
                 </button>
@@ -102,10 +102,10 @@ export default function DashboardPage() {
 
         <section className="mt-12">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-white">
-              Recent Videos ({projects.length})
+            <h2 className="text-2xl font-medium tracking-[-0.035em] text-[#111111]">
+              Recent Videos <span className="font-normal">({projects.length})</span>
             </h2>
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-[#111111]/55">
               Select any video to open in the editor
             </span>
           </div>
@@ -114,16 +114,16 @@ export default function DashboardPage() {
             {projects.map((proj) => (
               <div
                 key={proj.id}
-                className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-5"
+                className="flex flex-col justify-between rounded-[28px] border border-black/[0.08] bg-white p-5 shadow-[0_16px_45px_-24px_rgba(0,0,0,0.08)]"
               >
                 <div>
-                  <div className="mx-auto mb-4 max-w-[185px]">
+                  <div className="mx-auto mb-4 max-w-[185px] rounded-[22px] bg-[#050506] p-1.5">
                     <StageRenderer spec={proj} currentTimeSec={1.0} compact />
                   </div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-medium tracking-[-0.02em] text-[#111111]">
                     {proj.title}
                   </h3>
-                  <p className="mt-0.5 text-xs text-zinc-400">
+                  <p className="mt-0.5 text-xs text-[#111111]/55">
                     {proj.creatorName} · {proj.aspectRatio} · {proj.resolution}
                   </p>
                 </div>
@@ -134,7 +134,7 @@ export default function DashboardPage() {
                     selectProjectById(proj.id);
                     router.push("/editor");
                   }}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-zinc-200"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#111111] py-2.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
                 >
                   <span>Open in Editor</span>
                   <ArrowRight className="h-3.5 w-3.5" />

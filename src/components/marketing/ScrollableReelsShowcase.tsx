@@ -320,7 +320,8 @@ export function ScrollableReelsShowcase() {
   };
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#040406] py-20 sm:py-28 select-none">
+    <section className="mx-auto w-full max-w-[1440px] px-3 pb-6 sm:px-6 select-none">
+      <div className="relative w-full overflow-hidden rounded-[32px] border border-black/[0.08] bg-[#040406] py-16 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.45)] sm:py-24">
       {/* Centered Editorial Serif Heading ("Edited with HeavenClip") */}
       <div className="mx-auto max-w-3xl px-4 text-center">
         <h2
@@ -419,6 +420,7 @@ export function ScrollableReelsShowcase() {
             </button>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );

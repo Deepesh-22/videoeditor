@@ -37,15 +37,18 @@ export function FaqSection() {
   return (
     <section id="faq" className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       <div className="text-center">
-        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          Frequently asked questions
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+          FAQ
+        </p>
+        <h2 className="mt-2 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[48px]">
+          Frequently asked <span className="font-normal">(questions)</span>
         </h2>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2.5 text-sm text-[#111111]/60">
           Everything you need to know about editing with HeavenClip.
         </p>
       </div>
 
-      <div className="mt-10 divide-y divide-white/10 rounded-3xl border border-white/10 bg-[#121216] px-6">
+      <div className="mt-10 divide-y divide-black/[0.07] rounded-[28px] border border-black/[0.08] bg-white px-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:px-8">
         {FAQS.map((item, idx) => {
           const isOpen = openIdx === idx;
           return (
@@ -55,18 +58,18 @@ export function FaqSection() {
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
                 className="flex w-full items-center justify-between gap-4 text-left"
               >
-                <span className="text-base font-semibold text-white">
+                <span className="text-base font-medium tracking-[-0.015em] text-[#111111]">
                   {item.q}
                 </span>
                 <ChevronDown
                   className={cn(
-                    "h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200",
-                    isOpen && "rotate-180 text-white"
+                    "h-4 w-4 shrink-0 text-[#111111]/45 transition-transform duration-200",
+                    isOpen && "rotate-180 text-[#111111]"
                   )}
                 />
               </button>
               {isOpen && (
-                <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                <p className="mt-3 text-sm leading-relaxed text-[#111111]/65">
                   {item.a}
                 </p>
               )}

@@ -57,46 +57,48 @@ const CONTENDERS = [
 
 export default function BlogComparisonArticle() {
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
       <Navbar />
 
-      <main className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
+      <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
         <Link
           href="/blog"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111]/60 hover:text-[#111111]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Blog
         </Link>
 
-        <article className="mt-6 rounded-3xl border border-white/10 bg-[#121216] p-7 sm:p-11">
-          <span className="rounded-full bg-violet-500/20 px-3 py-1 text-xs font-semibold text-violet-300">
+        <article className="mt-6 rounded-[28px] border border-black/[0.08] bg-white p-7 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-11">
+          <span className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 text-xs font-medium text-[#111111]">
             Comparisons · November 22, 2026 · 4 min read
           </span>
 
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-4 text-3xl font-medium leading-[1.05] tracking-[-0.04em] text-[#111111] sm:text-4xl">
             We Tried 5 AI Video Editors So You Don’t Have To
           </h1>
 
-          <p className="mt-4 text-sm leading-relaxed text-zinc-400 sm:text-base">
+          <p className="mt-4 text-sm leading-relaxed text-[#111111]/65 sm:text-base">
             We tested Claude, VEED, InVideo AI, and Canva on real creator raw
             footage. Here is where each falls short — and why HeavenClip
             finishes a full edit from one prompt.
           </p>
 
-          <div className="mt-8 space-y-5">
+          <div className="mt-8 space-y-4">
             {CONTENDERS.map((c) => (
               <section
                 key={c.num}
-                className="rounded-2xl border border-white/10 bg-[#09090B] p-5"
+                className="rounded-[22px] border border-black/[0.07] bg-[#F7F7F5] p-5"
               >
-                <span className="font-mono text-xs text-violet-400">
+                <span className="font-mono text-xs text-[#111111]/45">
                   {c.num}
                 </span>
-                <h2 className="mt-1 text-lg font-bold text-white">{c.name}</h2>
-                <p className="mt-1 text-xs font-medium text-violet-300">
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#111111]">
+                  {c.name}
+                </h2>
+                <p className="mt-1 text-xs font-medium text-[#D9232E]">
                   {c.verdict}
                 </p>
-                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-zinc-400">
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#111111]/70">
                   {c.points.map((pt) => (
                     <li key={pt}>{pt}</li>
                   ))}
@@ -105,16 +107,16 @@ export default function BlogComparisonArticle() {
             ))}
           </div>
 
-          <div className="mt-10 rounded-3xl border border-violet-500/30 bg-violet-500/10 p-7 text-center">
-            <h3 className="text-xl font-bold text-white">
+          <div className="mt-10 rounded-[26px] bg-[#050506] p-7 text-center text-white">
+            <h3 className="text-xl font-medium tracking-[-0.03em] text-white">
               Try HeavenClip on your next video
             </h3>
-            <p className="mt-1.5 text-sm text-zinc-300">
+            <p className="mt-1.5 text-sm text-white/65">
               One prompt. Captions, hooks, motion graphics, and 4K export.
             </p>
             <Link
               href="/editor"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-zinc-200"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-medium text-[#111111] transition hover:bg-zinc-200"
             >
               <span>Start editing</span>
               <ArrowRight className="h-3.5 w-3.5" />
