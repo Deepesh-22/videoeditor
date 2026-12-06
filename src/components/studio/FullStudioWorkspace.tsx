@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Check,
   CornerDownLeft,
   Download,
@@ -17,23 +16,20 @@ import {
   Scissors,
   Sparkles,
   Subtitles,
-  Terminal,
   Trash2,
   Undo2,
   Upload,
   Wand2,
   X,
 } from "lucide-react";
-import { HeavenClipMark } from "@/components/brand/HeavenClipMark";
+import { HeavenClipLogo } from "@/components/brand/HeavenClipMark";
 import { StageRenderer } from "./StageRenderer";
 import {
   applyLanguageSampleToSpec,
   exportSpecToSrt,
   SAMPLE_PROJECTS,
-  type AspectRatioOption,
   type CaptionStyleId,
   type ColorGradePreset,
-  type DistortionMode,
   type MotionGraphicType,
   type ProjectSpec,
 } from "@/lib/project-spec";
@@ -41,16 +37,14 @@ import { LAUNCH_STYLE_PRESETS, extractBrandFromUrl } from "@/lib/launch-styles";
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn, formatTimecode } from "@/lib/utils";
 
-type InspectorTab = "transcript" | "captions" | "motion" | "fx" | "launch";
+type CustomizerTab = "captions" | "visuals" | "transcript" | "launch";
 
-const QUICK_AI_PROMPTS = [
-  "Remove silences",
-  "Switch to Hinglish captions",
-  "Make captions yellow #FACC15",
-  "Add stat card \"4.2x ROI\"",
+const QUICK_PROMPTS = [
+  "Make captions yellow",
+  "Switch to Hinglish",
+  "Add stat graphic \"4× Views\"",
   "Add AI B-roll visual",
-  "Set Prism distortion 45%",
-  "Apply Cinema Warm grade",
+  "Apply warm cinema filter",
 ];
 
 export function FullStudioWorkspace() {
@@ -75,16 +69,17 @@ export function FullStudioWorkspace() {
     setIsPlaying,
   } = useStudioStore();
 
-  const [tab, setTab] = useState<InspectorTab>(
-    activeProject.mode === "launch_video" ? "launch" : "transcript"
+  const [tab, setTab] = useState<CustomizerTab>(
+    activeProject.mode === "launch_video" ? "launch" : "captions"
   );
   const [chatInput, setChatInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [rawCompare, setRawCompare] = useState(false);
+  const [wordCutMode, setWordCutMode] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [renderingWebm, setRenderingWebm] = useState(false);
   const [exportDoneMsg, setExportDoneMsg] = useState<string | null>(null);
-  const [newGraphicTitle, setNewGraphicTitle] = useState("10× Faster Output");
+  const [newGraphicTitle, setNewGraphicTitle] = useState("10× Faster Edits");
   const [newGraphicType, setNewGraphicType] =
     useState<MotionGraphicType>("StatCounterCard");
 
@@ -92,12 +87,10 @@ export function FullStudioWorkspace() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (activeProject.mode === "launch_video") {
-      setTab("launch");
-    }
+    setTab(activeProject.mode === "launch_video" ? "launch" : "captions");
   }, [activeProject.id, activeProject.mode]);
 
-  // 60fps Playback Loop with Non-Destructive Silence Skipping
+  // Smooth playback loop with automatic silence skipping
   useEffect(() => {
     if (!isPlaying) return;
     let lastTs = performance.now();
@@ -110,13 +103,12 @@ export function FullStudioWorkspace() {
       let nextTime = useStudioStore.getState().currentTimeSec + dt;
       const spec = useStudioStore.getState().activeProject;
 
-      // Skip cut silent segments automatically when silencesRemoved is active
       if (!rawCompare && spec.silencesRemoved) {
-        const hitCutSilence = spec.segments.find(
+        const hitSilence = spec.segments.find(
           (s) => s.isSilence && !s.kept && nextTime >= s.startSec && nextTime < s.endSec
         );
-        if (hitCutSilence) {
-          nextTime = hitCutSilence.endSec + 0.02;
+        if (hitSilence) {
+          nextTime = hitSilence.endSec + 0.02;
         }
       }
 
@@ -131,7 +123,7 @@ export function FullStudioWorkspace() {
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, rawCompare, setCurrentTimeSec]);
 
-  // Spacebar play/pause shortcut
+  // Spacebar shortcut for Play/Pause
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -165,9 +157,8 @@ export function FullStudioWorkspace() {
         const data = await res.json();
         applySpecMutation(data.updatedSpec, data.changeSummary, {
           role: "assistant",
-          agentName: "HeavenClip",
           content: data.assistantMessage,
-          toolCalls: data.toolCalls,
+          changes: data.changes,
         });
         window.setTimeout(() => {
           chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -180,9 +171,7 @@ export function FullStudioWorkspace() {
 
   const handleUploadFile = async (file: File) => {
     const objectUrl = URL.createObjectURL(file);
-    let detectedDuration = 20;
-
-    // Read real duration from video metadata
+    let detectedDuration = 18;
     try {
       detectedDuration = await new Promise<number>((resolve) => {
         const tempVid = document.createElement("video");
@@ -191,14 +180,14 @@ export function FullStudioWorkspace() {
           resolve(
             Number.isFinite(tempVid.duration) && tempVid.duration > 1
               ? Math.min(180, Number(tempVid.duration.toFixed(1)))
-              : 20
+              : 18
           );
         };
-        tempVid.onerror = () => resolve(20);
+        tempVid.onerror = () => resolve(18);
         tempVid.src = objectUrl;
       });
     } catch {
-      detectedDuration = 20;
+      detectedDuration = 18;
     }
 
     const uploadedSpec: ProjectSpec = {
@@ -230,7 +219,6 @@ export function FullStudioWorkspace() {
     URL.revokeObjectURL(url);
   };
 
-  // Real In-Browser Canvas Motion Export (.webm)
   const handleBrowserVideoExport = async () => {
     setRenderingWebm(true);
     setExportDoneMsg(null);
@@ -238,14 +226,11 @@ export function FullStudioWorkspace() {
 
     try {
       const canvas = document.createElement("canvas");
-      const isVertical =
-        activeProject.aspectRatio === "9:16" ||
-        activeProject.aspectRatio === "4:5" ||
-        activeProject.aspectRatio === "3:4";
+      const isVertical = activeProject.aspectRatio === "9:16";
       canvas.width = isVertical ? 720 : 1280;
       canvas.height = isVertical ? 1280 : 720;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context unavailable");
+      if (!ctx) throw new Error("Canvas unavailable");
 
       const stream = canvas.captureStream(30);
       const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
@@ -263,7 +248,6 @@ export function FullStudioWorkspace() {
 
       recorder.start();
 
-      // Render a crisp 3.5-second 30fps preview reel directly to WebM
       const totalFrames = 90;
       for (let f = 0; f < totalFrames; f++) {
         const t = (f / totalFrames) * Math.min(8, activeProject.durationSec);
@@ -273,38 +257,43 @@ export function FullStudioWorkspace() {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Animated orb
         ctx.fillStyle = `${activeProject.sourceMedia.proceduralTheme.accent}55`;
         ctx.beginPath();
         ctx.arc(
           canvas.width / 2,
           canvas.height * 0.38,
-          120 + Math.sin(f * 0.2) * 18,
+          120 + Math.sin(f * 0.2) * 16,
           0,
           Math.PI * 2
         );
         ctx.fill();
 
-        // Title & Motion Card
         ctx.fillStyle = "#FFFFFF";
         ctx.textAlign = "center";
-        ctx.font = "bold 44px sans-serif";
-        ctx.fillText(activeProject.title.slice(0, 28), canvas.width / 2, canvas.height * 0.44);
+        ctx.font = "bold 42px sans-serif";
+        ctx.fillText(
+          activeProject.title.slice(0, 28),
+          canvas.width / 2,
+          canvas.height * 0.44
+        );
 
-        // Spoken Caption line
         const activeWord = activeProject.captions.words.find(
           (w) => !w.deleted && t >= w.startSec && t <= w.endSec + 0.4
         );
-        if (activeWord) {
-          ctx.fillStyle = activeProject.captions.highlightColor || "#C084FC";
+        if (activeWord && activeProject.captions.enabled) {
+          ctx.fillStyle = activeProject.captions.highlightColor || "#FACC15";
           ctx.font = "bold 54px sans-serif";
-          ctx.fillText(activeWord.text.toUpperCase(), canvas.width / 2, canvas.height * 0.74);
+          ctx.fillText(
+            activeWord.text.toUpperCase(),
+            canvas.width / 2,
+            canvas.height * 0.74
+          );
         }
 
         ctx.fillStyle = "rgba(255,255,255,0.6)";
-        ctx.font = "20px monospace";
+        ctx.font = "20px sans-serif";
         ctx.fillText(
-          `EDITED WITH HEAVENCLIP · ${activeProject.resolution} ${activeProject.fps}FPS`,
+          `Edited with HeavenClip · ${activeProject.resolution}`,
           canvas.width / 2,
           canvas.height - 48
         );
@@ -317,66 +306,107 @@ export function FullStudioWorkspace() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${activeProject.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webm`;
+      a.download = `${activeProject.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")}.webm`;
       a.click();
       URL.revokeObjectURL(url);
-      setExportDoneMsg("Rendered & downloaded motion clip (.webm)!");
+      setExportDoneMsg("Video downloaded (.webm)!");
     } catch {
-      setExportDoneMsg("Exported ProjectSpec package!");
+      setExportDoneMsg("Video package exported!");
     } finally {
       setRenderingWebm(false);
     }
   };
 
-  const rulerTicks = Array.from(
-    { length: Math.min(21, Math.ceil(activeProject.durationSec) + 1) },
-    (_, i) => i
-  );
+  // Quick 1-click AI toggles
+  const toggleSilences = () => {
+    const nextVal = !activeProject.silencesRemoved;
+    applySpecMutation(
+      {
+        ...activeProject,
+        silencesRemoved: nextVal,
+        segments: activeProject.segments.map((s) =>
+          s.isSilence ? { ...s, kept: !nextVal } : s
+        ),
+      },
+      nextVal ? "removed silences" : "restored silences"
+    );
+  };
+
+  const toggleCaptions = () => {
+    const nextVal = !activeProject.captions.enabled;
+    applySpecMutation(
+      {
+        ...activeProject,
+        captions: { ...activeProject.captions, enabled: nextVal },
+      },
+      nextVal ? "enabled captions" : "hidden captions"
+    );
+  };
+
+  const toggleAutoZooms = () => {
+    const hasZooms = activeProject.zoomKeyframes.length > 0;
+    applySpecMutation(
+      {
+        ...activeProject,
+        zoomKeyframes: hasZooms
+          ? []
+          : [
+              { id: "z-auto-1", startSec: 0.2, endSec: 2.8, scale: 1.14, easing: "punch" },
+              {
+                id: "z-auto-2",
+                startSec: Number((activeProject.durationSec * 0.5).toFixed(1)),
+                endSec: Number((activeProject.durationSec * 0.7).toFixed(1)),
+                scale: 1.12,
+                easing: "smooth",
+              },
+            ],
+      },
+      hasZooms ? "turned off auto zooms" : "enabled auto zooms"
+    );
+  };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#0D0D0F]">
-      {/* TOP STUDIO HEADER BAR */}
-      <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.08] bg-white/90 px-4 py-2.5 backdrop-blur-xl">
+    <div className="flex min-h-screen flex-col bg-[#09090B] text-[#FAFAFA]">
+      {/* SIMPLE TOP BAR */}
+      <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0D0D11]/90 px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F5F5F7] px-3 py-1.5 text-xs font-medium text-[#0D0D0F] transition hover:bg-black/[0.07]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Home</span>
+          <Link href="/" className="focus:outline-none">
+            <HeavenClipLogo size={26} textClassName="text-base" />
           </Link>
 
-          <div className="flex items-center gap-2">
-            <HeavenClipMark size={24} />
-            <input
-              type="text"
-              value={activeProject.title}
-              onChange={(e) =>
-                applySpecMutation(
-                  { ...activeProject, title: e.target.value },
-                  "renamed project"
-                )
-              }
-              className="w-44 rounded-lg bg-transparent px-1.5 py-1 text-sm font-semibold tracking-tight text-[#0D0D0F] hover:bg-black/[0.04] focus:bg-white focus:outline-none focus:ring-1 focus:ring-black/20 sm:w-60"
-            />
-          </div>
+          <span className="text-zinc-700">/</span>
 
-          {/* Sample / Project Switcher */}
+          <input
+            type="text"
+            value={activeProject.title}
+            onChange={(e) =>
+              applySpecMutation(
+                { ...activeProject, title: e.target.value },
+                "renamed video"
+              )
+            }
+            aria-label="Project title"
+            className="w-40 rounded-lg bg-transparent px-2 py-1 text-sm font-semibold text-white hover:bg-white/[0.06] focus:bg-[#18181F] focus:outline-none sm:w-56"
+          />
+
           <select
             value={activeProject.id}
             onChange={(e) => selectProjectById(e.target.value)}
-            className="hidden md:block rounded-full border border-black/10 bg-[#F5F5F7] px-3 py-1.5 text-xs font-medium text-[#3F3F46] focus:outline-none"
+            aria-label="Switch sample or project"
+            className="hidden md:block rounded-full border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs font-medium text-zinc-300 focus:outline-none"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.creatorName} — {p.title.slice(0, 26)}
+                {p.creatorName} · {p.title.slice(0, 26)}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Center Controls: Upload + Undo/Redo + Aspect Ratio */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Upload + Undo/Redo + Export */}
+        <div className="flex items-center gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -390,72 +420,45 @@ export function FullStudioWorkspace() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F5F5F7] px-3 py-1.5 text-xs font-medium text-[#0D0D0F] transition hover:bg-black/[0.07]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#14141A] px-3.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
           >
-            <Upload className="h-3.5 w-3.5" />
-            <span>Upload MP4/MOV</span>
+            <Upload className="h-3.5 w-3.5 text-violet-400" />
+            <span>Upload Video</span>
           </button>
 
-          <div className="inline-flex items-center rounded-full border border-black/10 bg-[#F5F5F7] p-0.5">
+          <div className="inline-flex items-center rounded-full border border-white/10 bg-[#14141A] p-0.5">
             <button
               type="button"
               onClick={undo}
               disabled={!undoStack.length}
               title="Undo"
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#0D0D0F] disabled:opacity-35 hover:bg-white"
+              className="rounded-full px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-30"
             >
               <Undo2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{undoStack.length || ""}</span>
             </button>
             <button
               type="button"
               onClick={redo}
               disabled={!redoStack.length}
               title="Redo"
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#0D0D0F] disabled:opacity-35 hover:bg-white"
+              className="rounded-full px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-30"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="hidden sm:inline-flex items-center rounded-full border border-black/10 bg-[#F5F5F7] p-0.5">
-            {(["9:16", "4:5", "1:1", "16:9"] as AspectRatioOption[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() =>
-                  applySpecMutation(
-                    { ...activeProject, aspectRatio: r },
-                    `reframed to ${r}`
-                  )
-                }
-                className={cn(
-                  "rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold transition",
-                  activeProject.aspectRatio === r
-                    ? "bg-[#0D0D0F] text-white"
-                    : "text-[#52525B]"
-                )}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Credits + Export 4K */}
-        <div className="flex items-center gap-2">
           <Link
             href="/dashboard"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F5F5F7] px-3 py-1.5 font-mono text-xs font-medium text-[#0D0D0F]"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white"
           >
-            <Sparkles className="h-3 w-3 text-violet-600" />
-            {user.credits} cr
+            <Sparkles className="h-3 w-3 text-violet-400" />
+            <span>{user.credits} cr</span>
           </Link>
 
           <button
             type="button"
             onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0D0D0F] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-black"
+            className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-500"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export {activeProject.resolution}</span>
@@ -463,49 +466,86 @@ export function FullStudioWorkspace() {
         </div>
       </header>
 
-      {/* MAIN 3-PANE STUDIO WORKSPACE */}
-      <div className="grid flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-12">
-        {/* LEFT PANE: CONVERSATIONAL CHAT-TO-EDIT AI AGENT */}
-        <aside className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-black/[0.07] bg-white shadow-sm lg:col-span-4 xl:col-span-3">
-          <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Wand2 className="h-4 w-4 text-violet-600" />
-              <span className="text-sm font-semibold tracking-tight">
-                Chat-to-Edit Agent
-              </span>
+      {/* CLEAN 3-COLUMN WORKSPACE */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
+        {/* LEFT COLUMN: 1-CLICK AI OPTIONS + PLAIN-ENGLISH CHAT */}
+        <aside className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-4 w-4 text-violet-400" />
+                <h2 className="text-sm font-bold text-white">AI Quick Edit</h2>
+              </div>
+              <span className="text-[11px] text-zinc-400">One-click switches</span>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live
-            </span>
+
+            {/* 1-Click HeavenClip Feature Toggles */}
+            {activeProject.mode !== "launch_video" && (
+              <div className="mt-3 flex flex-wrap gap-1.5 border-b border-white/[0.08] pb-3.5">
+                <button
+                  type="button"
+                  onClick={toggleSilences}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    activeProject.silencesRemoved
+                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
+                      : "border-white/10 bg-[#09090B] text-zinc-400"
+                  )}
+                >
+                  {activeProject.silencesRemoved ? "✓ " : ""}Remove silences
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleCaptions}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    activeProject.captions.enabled
+                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
+                      : "border-white/10 bg-[#09090B] text-zinc-400"
+                  )}
+                >
+                  {activeProject.captions.enabled ? "✓ " : ""}Captions
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAutoZooms}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    activeProject.zoomKeyframes.length > 0
+                      ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
+                      : "border-white/10 bg-[#09090B] text-zinc-400"
+                  )}
+                >
+                  {activeProject.zoomKeyframes.length > 0 ? "✓ " : ""}Auto zooms
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Chat Stream */}
-          <div className="max-h-[380px] lg:max-h-[460px] flex-1 space-y-3 overflow-y-auto p-3.5">
+          {/* Chat Conversation History */}
+          <div className="my-3 max-h-[340px] flex-1 space-y-3 overflow-y-auto pr-1 lg:max-h-[420px]">
             {chatTurns.map((turn) => (
               <div
                 key={turn.id}
                 className={cn(
                   "rounded-2xl p-3 text-xs leading-relaxed",
                   turn.role === "user"
-                    ? "ml-4 bg-[#0D0D0F] text-white"
-                    : "mr-2 border border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F]"
+                    ? "ml-6 bg-violet-600 text-white"
+                    : "mr-2 border border-white/10 bg-[#18181F] text-zinc-200"
                 )}
               >
-                <p className="font-medium">{turn.content}</p>
+                <p>{turn.content}</p>
 
-                {turn.toolCalls && turn.toolCalls.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {turn.toolCalls.map((tc, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 font-mono text-[10px] text-[#0D0D0F] border border-black/[0.06]"
+                {turn.changes && turn.changes.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {turn.changes.map((c, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
                       >
-                        <span className="inline-flex items-center gap-1 font-semibold text-violet-700">
-                          <Terminal className="h-3 w-3" />
-                          {tc.tool}
-                        </span>
-                        <span className="text-emerald-700">{tc.resultSummary}</span>
-                      </div>
+                        <Check className="h-2.5 w-2.5" />
+                        {c.label}
+                      </span>
                     ))}
                   </div>
                 )}
@@ -514,9 +554,9 @@ export function FullStudioWorkspace() {
                   <button
                     type="button"
                     onClick={() => undoToSnapshot(turn.undoSnapshotId!)}
-                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0D0D0F] shadow-sm hover:bg-black hover:text-white transition"
+                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 hover:bg-white/15"
                   >
-                    <RotateCcw className="h-2.5 w-2.5" /> Undo this edit
+                    <RotateCcw className="h-2.5 w-2.5" /> Undo
                   </button>
                 )}
               </div>
@@ -524,15 +564,15 @@ export function FullStudioWorkspace() {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Quick Prompt Chips + Prompt Input */}
-          <div className="border-t border-black/[0.06] p-3">
+          {/* Prompt Suggestions + Input */}
+          <div className="border-t border-white/[0.08] pt-3">
             <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
-              {QUICK_AI_PROMPTS.map((qp) => (
+              {QUICK_PROMPTS.map((qp) => (
                 <button
                   key={qp}
                   type="button"
                   onClick={() => sendPrompt(qp)}
-                  className="shrink-0 rounded-full bg-[#F5F5F7] px-2.5 py-1 text-[11px] font-medium text-[#3F3F46] transition hover:bg-[#0D0D0F] hover:text-white"
+                  className="shrink-0 rounded-full border border-white/10 bg-[#09090B] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-violet-500/50 hover:text-white"
                 >
                   {qp}
                 </button>
@@ -544,19 +584,20 @@ export function FullStudioWorkspace() {
                 e.preventDefault();
                 sendPrompt(chatInput);
               }}
-              className="flex items-center gap-2 rounded-2xl border border-black/15 bg-[#F5F5F7] px-3 py-2 focus-within:border-[#0D0D0F] focus-within:bg-white"
+              className="flex items-center gap-2 rounded-2xl border border-white/15 bg-[#09090B] px-3 py-2 focus-within:border-violet-500"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Describe any edit… (captions, cuts, prism, B-roll)"
-                className="w-full bg-transparent text-xs font-medium text-[#0D0D0F] placeholder:text-[#86868B] focus:outline-none"
+                placeholder="Ask AI to change anything…"
+                className="w-full bg-transparent text-xs text-white placeholder:text-zinc-500 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={aiBusy}
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#0D0D0F] p-1.5 text-white transition hover:bg-black disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-violet-600 p-1.5 text-white transition hover:bg-violet-500 disabled:opacity-50"
+                aria-label="Send instruction"
               >
                 <CornerDownLeft className="h-3.5 w-3.5" />
               </button>
@@ -564,42 +605,53 @@ export function FullStudioWorkspace() {
           </div>
         </aside>
 
-        {/* CENTER PANE: LIVE STAGE + PREMOTIO TRANSPORT CONTROLS */}
-        <main className="flex flex-col items-center justify-between rounded-[24px] border border-black/[0.07] bg-white p-4 shadow-sm lg:col-span-4 xl:col-span-5">
-          {/* Top Stage Info Bar */}
-          <div className="flex w-full items-center justify-between text-xs">
-            <span className="font-mono text-[#6E6E73]">
-              {formatTimecode(currentTimeSec)}{" "}
-              <span className="text-black/30">/</span>{" "}
+        {/* CENTER COLUMN: VIDEO PREVIEW + SIMPLE SCRUB BAR */}
+        <main className="flex flex-col items-center justify-between rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
+          {/* Top Bar: Before / After Switch */}
+          <div className="flex w-full items-center justify-between">
+            <span className="font-mono text-xs text-zinc-400">
+              {formatTimecode(currentTimeSec)} /{" "}
               {formatTimecode(activeProject.durationSec)}
             </span>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setRawCompare((v) => !v)}
-                className={cn(
-                  "rounded-full px-3 py-1 font-mono text-[11px] font-semibold transition",
-                  rawCompare
-                    ? "bg-amber-500 text-white"
-                    : "bg-[#F5F5F7] text-[#3F3F46] hover:bg-black/[0.07]"
-                )}
-              >
-                {rawCompare ? "Showing RAW (Before)" : "Compare Raw"}
-              </button>
-            </div>
+            {activeProject.mode !== "launch_video" ? (
+              <div className="inline-flex rounded-full border border-white/10 bg-[#09090B] p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setRawCompare(true)}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 transition",
+                    rawCompare ? "bg-white text-[#09090B]" : "text-zinc-400"
+                  )}
+                >
+                  Before
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRawCompare(false)}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 transition",
+                    !rawCompare ? "bg-violet-600 text-white" : "text-zinc-400"
+                  )}
+                >
+                  After
+                </button>
+              </div>
+            ) : (
+              <span className="rounded-full bg-violet-500/15 px-3 py-1 text-[11px] font-semibold text-violet-300">
+                Launch Video · 16:9
+              </span>
+            )}
           </div>
 
-          {/* Live Stage Canvas */}
+          {/* Video Stage */}
           <div className="my-4 flex w-full flex-1 items-center justify-center">
             <div
               className={cn(
-                "w-full transition-all duration-300",
-                activeProject.aspectRatio === "9:16"
-                  ? "max-w-[285px]"
-                  : activeProject.aspectRatio === "16:9"
-                  ? "max-w-[520px]"
-                  : "max-w-[340px]"
+                "w-full",
+                activeProject.aspectRatio === "16:9"
+                  ? "max-w-[480px]"
+                  : "max-w-[275px]"
               )}
             >
               <StageRenderer
@@ -611,62 +663,103 @@ export function FullStudioWorkspace() {
             </div>
           </div>
 
-          {/* Transport Controls */}
-          <div className="flex w-full items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0D0D0F] text-white transition hover:scale-105"
-                aria-label={isPlaying ? "Pause" : "Play"}
-              >
-                {isPlaying ? (
-                  <Pause className="h-4 w-4" />
-                ) : (
-                  <Play className="h-4 w-4 fill-current ml-0.5" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentTimeSec(0)}
-                className="rounded-full border border-black/10 bg-[#F5F5F7] px-3 py-1.5 text-xs font-medium text-[#3F3F46] hover:bg-black/[0.07]"
-              >
-                0:00
-              </button>
+          {/* Simple Play/Pause + Clean Single-Bar Scrubber */}
+          <div className="w-full space-y-2.5 border-t border-white/[0.08] pt-3">
+            <div
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.max(
+                  0,
+                  Math.min(1, (e.clientX - rect.left) / rect.width)
+                );
+                setCurrentTimeSec(ratio * activeProject.durationSec);
+              }}
+              className="relative h-3 w-full cursor-pointer overflow-hidden rounded-full bg-[#09090B]"
+              title="Click anywhere to scrub"
+            >
+              {/* Silence markers */}
+              {activeProject.segments
+                .filter((s) => s.isSilence && activeProject.silencesRemoved)
+                .map((seg) => (
+                  <div
+                    key={seg.id}
+                    style={{
+                      left: `${(seg.startSec / activeProject.durationSec) * 100}%`,
+                      width: `${
+                        ((seg.endSec - seg.startSec) / activeProject.durationSec) *
+                        100
+                      }%`,
+                    }}
+                    className="absolute inset-y-0 bg-amber-500/30"
+                  />
+                ))}
+
+              {/* Playback fill */}
+              <div
+                style={{
+                  width: `${Math.min(
+                    100,
+                    (currentTimeSec / Math.max(1, activeProject.durationSec)) * 100
+                  )}%`,
+                }}
+                className="h-full rounded-full bg-gradient-to-r from-violet-600 to-purple-400"
+              />
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-[11px] text-[#6E6E73]">
-              <span>
-                {activeProject.silencesRemoved ? "Silences Cut" : "Uncut"}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#09090B] transition hover:bg-zinc-200"
+                  aria-label={isPlaying ? "Pause" : "Play"}
+                >
+                  {isPlaying ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="ml-0.5 h-4 w-4 fill-current" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTimeSec(0)}
+                  className="rounded-full border border-white/10 bg-[#09090B] px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white"
+                >
+                  Restart
+                </button>
+              </div>
+
+              <span className="text-xs text-zinc-400">
+                {activeProject.aspectRatio} · {activeProject.resolution}
               </span>
-              <span>·</span>
-              <span>{activeProject.fps} FPS</span>
             </div>
           </div>
         </main>
 
-        {/* RIGHT PANE: MANUAL INSPECTOR (TRANSCRIPT / CAPTIONS / MOTION / FX / LAUNCH) */}
-        <aside className="flex flex-col overflow-hidden rounded-[24px] border border-black/[0.07] bg-white shadow-sm lg:col-span-4">
-          {/* Inspector Tab Switcher */}
-          <div className="flex overflow-x-auto border-b border-black/[0.06] p-1.5 gap-1">
-            {(
-              [
-                { id: "transcript", label: "Cuts & Script", icon: Scissors },
-                { id: "captions", label: "Captions", icon: Subtitles },
-                { id: "motion", label: "Motion & AI", icon: Layers },
-                { id: "fx", label: "Distort & LUT", icon: Sparkles },
-                { id: "launch", label: "Launch Brand", icon: Film },
-              ] as const
+        {/* RIGHT COLUMN: SIMPLE CUSTOMIZER */}
+        <aside className="flex flex-col rounded-3xl border border-white/10 bg-[#121216] p-4 lg:col-span-4">
+          {/* Clean Tab Bar */}
+          <div className="flex gap-1 overflow-x-auto border-b border-white/[0.08] pb-3">
+            {(activeProject.mode === "launch_video"
+              ? ([
+                  { id: "launch", label: "Launch Brand", icon: Film },
+                  { id: "visuals", label: "Color Filter", icon: Layers },
+                ] as const)
+              : ([
+                  { id: "captions", label: "Captions", icon: Subtitles },
+                  { id: "visuals", label: "Visuals", icon: Layers },
+                  { id: "transcript", label: "Script", icon: Scissors },
+                ] as const)
             ).map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
                   tab === item.id
-                    ? "bg-[#0D0D0F] text-white"
-                    : "text-[#52525B] hover:bg-[#F5F5F7]"
+                    ? "bg-white text-[#09090B]"
+                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
                 )}
               >
                 <item.icon className="h-3.5 w-3.5" />
@@ -675,182 +768,20 @@ export function FullStudioWorkspace() {
             ))}
           </div>
 
-          {/* Inspector Tab Content */}
-          <div className="max-h-[500px] flex-1 space-y-4 overflow-y-auto p-4 text-xs">
-            {tab === "transcript" && (
-              <>
-                <div className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] p-3">
-                  <div>
-                    <p className="font-semibold text-[#0D0D0F]">
-                      Smart Silence Removal (65ms buffer)
-                    </p>
-                    <p className="text-[11px] text-[#6E6E73]">
-                      Skips dead air without clipping word tails
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextVal = !activeProject.silencesRemoved;
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          silencesRemoved: nextVal,
-                          segments: activeProject.segments.map((s) =>
-                            s.isSilence ? { ...s, kept: !nextVal } : s
-                          ),
-                        },
-                        nextVal ? "removed silences" : "restored silences"
-                      );
-                    }}
-                    className={cn(
-                      "rounded-full px-3 py-1 font-semibold transition",
-                      activeProject.silencesRemoved
-                        ? "bg-emerald-600 text-white"
-                        : "bg-white text-[#0D0D0F] border border-black/15"
-                    )}
-                  >
-                    {activeProject.silencesRemoved ? "Active" : "Off"}
-                  </button>
-                </div>
-
-                {/* 90+ Language Auto Switcher */}
-                <div>
-                  <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-[#6E6E73]">
-                    90+ Language Sync
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      "English",
-                      "Hinglish",
-                      "Hindi (हिन्दी)",
-                      "Español",
-                      "Français",
-                    ].map((lang) => (
-                      <button
-                        key={lang}
-                        type="button"
-                        onClick={() =>
-                          applySpecMutation(
-                            applyLanguageSampleToSpec(activeProject, lang),
-                            `synced ${lang} captions`
-                          )
-                        }
-                        className={cn(
-                          "rounded-full px-2.5 py-1 font-medium transition",
-                          activeProject.captions.language === lang
-                            ? "bg-[#0D0D0F] text-white"
-                            : "bg-[#F5F5F7] text-[#3F3F46] hover:bg-black/10"
-                        )}
-                      >
-                        {lang}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Interactive Word-Level Transcript (Click to Seek, Double-click / Toggle to Cut) */}
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#6E6E73]">
-                      Word-Level Transcript
-                    </p>
-                    <span className="text-[11px] text-[#86868B]">
-                      Click word to seek · Shift+Click to cut
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 rounded-2xl border border-black/[0.07] bg-[#F5F5F7]/60 p-3">
-                    {activeProject.captions.words.map((w) => {
-                      const activeNow =
-                        currentTimeSec >= w.startSec && currentTimeSec <= w.endSec;
-                      return (
-                        <button
-                          key={w.id}
-                          type="button"
-                          onClick={(e) => {
-                            if (e.shiftKey) {
-                              const nextWords = activeProject.captions.words.map(
-                                (item) =>
-                                  item.id === w.id
-                                    ? { ...item, deleted: !item.deleted }
-                                    : item
-                              );
-                              applySpecMutation(
-                                {
-                                  ...activeProject,
-                                  captions: {
-                                    ...activeProject.captions,
-                                    words: nextWords,
-                                  },
-                                },
-                                `${w.deleted ? "restored" : "cut"} "${w.text}"`
-                              );
-                            } else {
-                              setCurrentTimeSec(w.startSec);
-                            }
-                          }}
-                          className={cn(
-                            "rounded-md px-1.5 py-0.5 text-xs transition",
-                            w.deleted
-                              ? "line-through opacity-35 bg-red-100 text-red-700"
-                              : activeNow
-                              ? "bg-[#0D0D0F] text-white font-semibold"
-                              : "bg-white text-[#1D1D1F] hover:bg-black/10"
-                          )}
-                        >
-                          {w.text}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
+          {/* Tab Content */}
+          <div className="mt-4 max-h-[500px] flex-1 space-y-5 overflow-y-auto pr-1 text-xs">
             {tab === "captions" && (
               <>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#0D0D0F]">
-                    Dynamic Captions
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          captions: {
-                            ...activeProject.captions,
-                            enabled: !activeProject.captions.enabled,
-                          },
-                        },
-                        activeProject.captions.enabled
-                          ? "disabled captions"
-                          : "enabled captions"
-                      )
-                    }
-                    className={cn(
-                      "rounded-full px-3 py-1 font-semibold",
-                      activeProject.captions.enabled
-                        ? "bg-[#0D0D0F] text-white"
-                        : "bg-[#F5F5F7] text-[#52525B]"
-                    )}
-                  >
-                    {activeProject.captions.enabled ? "Visible" : "Hidden"}
-                  </button>
-                </div>
-
                 <div>
-                  <p className="mb-1.5 font-mono text-[11px] uppercase text-[#6E6E73]">
-                    Caption Style Preset
+                  <p className="mb-2 font-semibold text-zinc-300">
+                    Caption Style
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        { id: "hormozi_pop", label: "Hormozi Pop" },
-                        { id: "swiss_editorial", label: "Swiss White Pill" },
+                        { id: "hormozi_pop", label: "Bold Pop" },
                         { id: "neon_karaoke", label: "Neon Karaoke" },
-                        { id: "glass_pill", label: "Glass Blur" },
+                        { id: "glass_pill", label: "Glass Pill" },
                         { id: "minimal_clean", label: "Minimal Clean" },
                       ] as Array<{ id: CaptionStyleId; label: string }>
                     ).map((st) => (
@@ -871,10 +802,10 @@ export function FullStudioWorkspace() {
                           )
                         }
                         className={cn(
-                          "rounded-xl border px-3 py-2 text-left font-medium transition",
+                          "rounded-2xl border px-3 py-2.5 text-left font-semibold transition",
                           activeProject.captions.style === st.id
-                            ? "border-[#0D0D0F] bg-[#0D0D0F] text-white"
-                            : "border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F]"
+                            ? "border-violet-500 bg-violet-500/20 text-white"
+                            : "border-white/10 bg-[#09090B] text-zinc-300 hover:border-white/25"
                         )}
                       >
                         {st.label}
@@ -884,16 +815,16 @@ export function FullStudioWorkspace() {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 font-mono text-[11px] uppercase text-[#6E6E73]">
-                    Word Highlight Colour
+                  <p className="mb-2 font-semibold text-zinc-300">
+                    Highlight Color
                   </p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     {[
-                      "#C084FC",
                       "#FACC15",
+                      "#A855F7",
                       "#38BDF8",
                       "#34D399",
-                      "#F43F5E",
+                      "#F472B6",
                       "#FB923C",
                     ].map((hex) => (
                       <button
@@ -908,15 +839,16 @@ export function FullStudioWorkspace() {
                                 highlightColor: hex,
                               },
                             },
-                            `highlight color → ${hex}`
+                            `caption color → ${hex}`
                           )
                         }
                         style={{ backgroundColor: hex }}
+                        aria-label={`Color ${hex}`}
                         className={cn(
                           "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
                           activeProject.captions.highlightColor === hex
-                            ? "border-[#0D0D0F] scale-110"
-                            : "border-white shadow"
+                            ? "scale-110 border-white"
+                            : "border-transparent"
                         )}
                       />
                     ))}
@@ -924,241 +856,212 @@ export function FullStudioWorkspace() {
                 </div>
 
                 <div>
-                  <div className="flex justify-between">
-                    <span className="font-mono text-[11px] uppercase text-[#6E6E73]">
-                      Vertical Safe-Zone Y
-                    </span>
-                    <span className="font-mono font-semibold">
-                      {activeProject.captions.positionY}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={22}
-                    max={84}
-                    value={activeProject.captions.positionY}
-                    onChange={(e) =>
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          captions: {
-                            ...activeProject.captions,
-                            positionY: Number(e.target.value),
-                          },
-                        },
-                        "moved caption safe-zone"
-                      )
-                    }
-                    className="premotio-slider mt-2 w-full"
-                  />
-                </div>
-              </>
-            )}
-
-            {tab === "motion" && (
-              <>
-                {/* Add New Motion Graphic Layer */}
-                <div className="space-y-2 rounded-2xl border border-black/[0.07] bg-[#F5F5F7] p-3">
-                  <p className="font-semibold text-[#0D0D0F]">
-                    + Add Motion Graphic at Playhead ({currentTimeSec.toFixed(1)}s)
+                  <p className="mb-2 font-semibold text-zinc-300">
+                    Caption Placement
                   </p>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={newGraphicType}
-                      onChange={(e) =>
-                        setNewGraphicType(e.target.value as MotionGraphicType)
-                      }
-                      className="rounded-xl border border-black/10 bg-white px-2 py-1.5 text-xs"
-                    >
-                      <option value="StatCounterCard">Stat Counter</option>
-                      <option value="HookHeadline">Hook Headline</option>
-                      <option value="KineticCallout">Kinetic Callout</option>
-                      <option value="ChecklistCard">Checklist</option>
-                      <option value="ComparisonPill">Comparison</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={newGraphicTitle}
-                      onChange={(e) => setNewGraphicTitle(e.target.value)}
-                      className="flex-1 rounded-xl border border-black/10 bg-white px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const start = Number(currentTimeSec.toFixed(1));
-                      const end = Math.min(
-                        activeProject.durationSec,
-                        Number((start + 3.4).toFixed(1))
-                      );
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          motionGraphics: [
-                            ...activeProject.motionGraphics,
-                            {
-                              id: `mg-${Date.now()}`,
-                              type: newGraphicType,
-                              title: newGraphicTitle || "KEY POINT",
-                              subtitle: "Spring motion overlay",
-                              badge: "STUDIO",
-                              accentColor: "#A855F7",
-                              startSec: start,
-                              endSec: end,
-                            },
-                          ],
-                        },
-                        `added ${newGraphicType}`
-                      );
-                    }}
-                    className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-[#0D0D0F] py-2 font-semibold text-white hover:bg-black"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Place Motion Card
-                  </button>
-                </div>
-
-                {/* Existing Motion Graphics List */}
-                <div className="space-y-2">
-                  <p className="font-mono text-[11px] uppercase text-[#6E6E73]">
-                    Active Motion Overlays ({activeProject.motionGraphics.length})
-                  </p>
-                  {activeProject.motionGraphics.map((mg) => (
-                    <div
-                      key={mg.id}
-                      className="flex items-center justify-between rounded-xl border border-black/[0.07] bg-white p-2.5"
-                    >
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { label: "Top", y: 26 },
+                      { label: "Middle", y: 52 },
+                      { label: "Bottom", y: 74 },
+                    ].map((pos) => (
                       <button
-                        type="button"
-                        onClick={() => setCurrentTimeSec(mg.startSec + 0.1)}
-                        className="text-left"
-                      >
-                        <p className="font-semibold text-[#0D0D0F]">{mg.title}</p>
-                        <p className="font-mono text-[10px] text-[#6E6E73]">
-                          {mg.type} · {mg.startSec}s–{mg.endSec}s
-                        </p>
-                      </button>
-                      <button
+                        key={pos.label}
                         type="button"
                         onClick={() =>
                           applySpecMutation(
                             {
                               ...activeProject,
-                              motionGraphics: activeProject.motionGraphics.filter(
-                                (item) => item.id !== mg.id
-                              ),
+                              captions: {
+                                ...activeProject.captions,
+                                positionY: pos.y,
+                              },
                             },
-                            `removed "${mg.title}"`
+                            `captions moved ${pos.label.toLowerCase()}`
                           )
                         }
-                        className="rounded-lg p-1.5 text-[#86868B] hover:bg-red-50 hover:text-red-600"
+                        className={cn(
+                          "rounded-xl border py-2 font-semibold transition",
+                          Math.abs(activeProject.captions.positionY - pos.y) <= 8
+                            ? "border-violet-500 bg-violet-500/20 text-white"
+                            : "border-white/10 bg-[#09090B] text-zinc-400"
+                        )}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        {pos.label}
                       </button>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
 
-                {/* Quick Generate AI B-Roll Button */}
-                <button
-                  type="button"
-                  onClick={() => sendPrompt("Generate AI B-roll visual")}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-violet-300 bg-violet-50 py-2.5 font-semibold text-violet-900 transition hover:bg-violet-100"
-                >
-                  <Sparkles className="h-3.5 w-3.5" /> Generate AI B-Roll Visual
-                </button>
+                <div>
+                  <p className="mb-2 font-semibold text-zinc-300">
+                    Language Preview (90+ Auto-Detected)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      "English",
+                      "Hinglish",
+                      "Hindi (हिन्दी)",
+                      "Español",
+                      "Français",
+                    ].map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() =>
+                          applySpecMutation(
+                            applyLanguageSampleToSpec(activeProject, lang),
+                            `language → ${lang}`
+                          )
+                        }
+                        className={cn(
+                          "rounded-full border px-3 py-1 font-medium transition",
+                          activeProject.captions.language === lang
+                            ? "border-violet-500 bg-violet-500/20 text-white"
+                            : "border-white/10 bg-[#09090B] text-zinc-400 hover:text-white"
+                        )}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </>
             )}
 
-            {tab === "fx" && (
+            {tab === "visuals" && (
               <>
-                <div>
-                  <p className="mb-1.5 font-mono text-[11px] uppercase text-[#6E6E73]">
-                    Premotio Optical Distortion
-                  </p>
-                  <div className="grid grid-cols-4 gap-1 rounded-2xl bg-[#F5F5F7] p-1">
-                    {(["off", "flare", "prism", "bend"] as DistortionMode[]).map(
-                      (m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() =>
-                            applySpecMutation(
-                              {
-                                ...activeProject,
-                                fx: {
-                                  ...activeProject.fx,
-                                  distortion: m,
-                                  distortionAmount:
-                                    m === "off"
-                                      ? 0
-                                      : Math.max(35, activeProject.fx.distortionAmount),
-                                },
-                              },
-                              `distortion → ${m}`
-                            )
+                {activeProject.mode !== "launch_video" && (
+                  <>
+                    <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
+                      <p className="font-semibold text-white">
+                        Add Motion Graphic at {currentTimeSec.toFixed(1)}s
+                      </p>
+                      <div className="flex gap-1.5">
+                        <select
+                          value={newGraphicType}
+                          onChange={(e) =>
+                            setNewGraphicType(e.target.value as MotionGraphicType)
                           }
-                          className={cn(
-                            "rounded-xl py-1.5 font-semibold capitalize transition",
-                            activeProject.fx.distortion === m
-                              ? "bg-[#0D0D0F] text-white"
-                              : "text-[#52525B]"
-                          )}
+                          className="rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
                         >
-                          {m}
-                        </button>
-                      )
-                    )}
-                  </div>
+                          <option value="StatCounterCard">Stat Card</option>
+                          <option value="HookHeadline">Hook Title</option>
+                          <option value="KineticCallout">Callout</option>
+                          <option value="ChecklistCard">Checklist</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={newGraphicTitle}
+                          onChange={(e) => setNewGraphicTitle(e.target.value)}
+                          placeholder="Headline text"
+                          className="flex-1 rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const start = Number(currentTimeSec.toFixed(1));
+                          const end = Math.min(
+                            activeProject.durationSec,
+                            Number((start + 3.4).toFixed(1))
+                          );
+                          applySpecMutation(
+                            {
+                              ...activeProject,
+                              motionGraphics: [
+                                ...activeProject.motionGraphics,
+                                {
+                                  id: `mg-${Date.now()}`,
+                                  type: newGraphicType,
+                                  title: newGraphicTitle || "Key Point",
+                                  subtitle: "Motion graphic",
+                                  badge: "MOTION",
+                                  accentColor: "#A855F7",
+                                  startSec: start,
+                                  endSec: end,
+                                },
+                              ],
+                            },
+                            `added "${newGraphicTitle}"`
+                          );
+                        }}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 py-2 font-semibold text-white hover:bg-violet-500"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Motion Graphic
+                      </button>
+                    </div>
 
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-[#52525B]">Distortion Amount</span>
-                    <span className="font-mono font-semibold">
-                      {activeProject.fx.distortionAmount}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={activeProject.fx.distortionAmount}
-                    onChange={(e) => {
-                      const amt = Number(e.target.value);
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          fx: {
-                            ...activeProject.fx,
-                            distortion:
-                              amt > 0 && activeProject.fx.distortion === "off"
-                                ? "prism"
-                                : activeProject.fx.distortion,
-                            distortionAmount: amt,
-                          },
-                        },
-                        `distortion ${amt}%`
-                      );
-                    }}
-                    className="premotio-slider mt-1.5 w-full"
-                  />
-                </div>
+                    {activeProject.motionGraphics.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="font-semibold text-zinc-300">
+                          Motion Graphics ({activeProject.motionGraphics.length})
+                        </p>
+                        {activeProject.motionGraphics.map((mg) => (
+                          <div
+                            key={mg.id}
+                            className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-3 py-2.5"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setCurrentTimeSec(mg.startSec + 0.1)}
+                              className="text-left"
+                            >
+                              <p className="font-semibold text-white">{mg.title}</p>
+                              <p className="text-[11px] text-zinc-500">
+                                {mg.startSec}s – {mg.endSec}s
+                              </p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                applySpecMutation(
+                                  {
+                                    ...activeProject,
+                                    motionGraphics:
+                                      activeProject.motionGraphics.filter(
+                                        (item) => item.id !== mg.id
+                                      ),
+                                  },
+                                  `removed "${mg.title}"`
+                                )
+                              }
+                              className="rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
+                              aria-label="Delete motion graphic"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => sendPrompt("Add AI B-roll visual")}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-violet-500/40 bg-violet-500/15 py-2.5 font-semibold text-violet-200 transition hover:bg-violet-500/25"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" /> Add AI Visual B-Roll
+                    </button>
+                  </>
+                )}
 
                 <div>
-                  <p className="mb-1.5 font-mono text-[11px] uppercase text-[#6E6E73]">
-                    Color Grade LUT
+                  <p className="mb-2 font-semibold text-zinc-300">
+                    Filters & Color Grading
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        "neutral",
-                        "crisp_contrast",
-                        "cinema_warm",
-                        "moody_teal",
-                        "vibrant_reel",
-                        "editorial_mono",
-                      ] as ColorGradePreset[]
+                        { id: "neutral", label: "Original" },
+                        { id: "vibrant_reel", label: "Vibrant Creator" },
+                        { id: "cinema_warm", label: "Cinema Warm" },
+                        { id: "crisp_contrast", label: "Crisp Contrast" },
+                        { id: "moody_teal", label: "Moody Teal" },
+                      ] as Array<{ id: ColorGradePreset; label: string }>
                     ).map((preset) => (
                       <button
-                        key={preset}
+                        key={preset.id}
                         type="button"
                         onClick={() =>
                           applySpecMutation(
@@ -1166,77 +1069,116 @@ export function FullStudioWorkspace() {
                               ...activeProject,
                               fx: {
                                 ...activeProject.fx,
-                                colorPreset: preset,
+                                colorPreset: preset.id,
                                 warmth:
-                                  preset === "cinema_warm"
-                                    ? 16
-                                    : preset === "moody_teal"
-                                    ? -12
+                                  preset.id === "cinema_warm"
+                                    ? 14
+                                    : preset.id === "moody_teal"
+                                    ? -10
                                     : 0,
                                 saturation:
-                                  preset === "editorial_mono"
-                                    ? 0
-                                    : preset === "vibrant_reel"
-                                    ? 128
-                                    : 110,
+                                  preset.id === "vibrant_reel" ? 122 : 108,
+                                contrast:
+                                  preset.id === "crisp_contrast" ? 114 : 106,
                               },
                             },
-                            `LUT → ${preset}`
+                            `filter → ${preset.label}`
                           )
                         }
                         className={cn(
-                          "rounded-xl border px-3 py-2 text-left font-medium capitalize",
-                          activeProject.fx.colorPreset === preset
-                            ? "border-[#0D0D0F] bg-[#0D0D0F] text-white"
-                            : "border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F]"
+                          "rounded-2xl border px-3 py-2.5 text-left font-medium transition",
+                          activeProject.fx.colorPreset === preset.id
+                            ? "border-violet-500 bg-violet-500/20 text-white"
+                            : "border-white/10 bg-[#09090B] text-zinc-300 hover:border-white/25"
                         )}
                       >
-                        {preset.replace("_", " ")}
+                        {preset.label}
                       </button>
                     ))}
                   </div>
                 </div>
+              </>
+            )}
 
-                <div className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] p-3">
-                  <span>Audio Loudnorm (-14 LUFS)</span>
+            {tab === "transcript" && (
+              <>
+                <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] p-3">
+                  <span className="text-zinc-300">
+                    {wordCutMode
+                      ? "Tap any word below to cut/restore"
+                      : "Tap any word below to jump"}
+                  </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      applySpecMutation(
-                        {
-                          ...activeProject,
-                          audio: {
-                            ...activeProject.audio,
-                            loudnormLufs: !activeProject.audio.loudnormLufs,
-                          },
-                        },
-                        "toggled -14 LUFS mastering"
-                      )
-                    }
+                    onClick={() => setWordCutMode((v) => !v)}
                     className={cn(
-                      "rounded-full px-3 py-1 font-semibold",
-                      activeProject.audio.loudnormLufs
-                        ? "bg-emerald-600 text-white"
-                        : "bg-white text-[#52525B]"
+                      "inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition",
+                      wordCutMode
+                        ? "bg-red-500 text-white"
+                        : "bg-white/10 text-zinc-200 hover:bg-white/20"
                     )}
                   >
-                    {activeProject.audio.loudnormLufs ? "-14 LUFS On" : "Bypass"}
+                    <Scissors className="h-3 w-3" />
+                    <span>{wordCutMode ? "Cutting On" : "Cut Words"}</span>
                   </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
+                  {activeProject.captions.words.map((w) => {
+                    const activeNow =
+                      currentTimeSec >= w.startSec && currentTimeSec <= w.endSec;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => {
+                          if (wordCutMode) {
+                            const nextWords = activeProject.captions.words.map(
+                              (item) =>
+                                item.id === w.id
+                                  ? { ...item, deleted: !item.deleted }
+                                  : item
+                            );
+                            applySpecMutation(
+                              {
+                                ...activeProject,
+                                captions: {
+                                  ...activeProject.captions,
+                                  words: nextWords,
+                                },
+                              },
+                              `${w.deleted ? "restored" : "cut"} "${w.text}"`
+                            );
+                          } else {
+                            setCurrentTimeSec(w.startSec);
+                          }
+                        }}
+                        className={cn(
+                          "rounded-lg px-2 py-1 text-xs transition",
+                          w.deleted
+                            ? "bg-red-500/15 text-red-400 line-through opacity-50"
+                            : activeNow
+                            ? "bg-violet-600 font-semibold text-white"
+                            : "bg-[#18181F] text-zinc-200 hover:bg-white/15"
+                        )}
+                      >
+                        {w.text}
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}
 
             {tab === "launch" && (
               <>
-                <div className="rounded-2xl bg-[#F5F5F7] p-3">
-                  <p className="font-semibold text-[#0D0D0F]">
-                    Switch or Generate URL Launch Mode
+                <div className="rounded-2xl border border-white/10 bg-[#09090B] p-3.5">
+                  <p className="font-semibold text-white">Launch Style</p>
+                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                    Switch between any of the 25 HeavenClip Launch styles.
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#6E6E73]">
-                    Pick any of the 25 Launch Styles or edit brand scenes inline.
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap gap-1">
-                    {LAUNCH_STYLE_PRESETS.slice(0, 12).map((st) => (
+                  <div className="mt-3 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
+                    {LAUNCH_STYLE_PRESETS.map((st) => (
                       <button
                         key={st.id}
                         type="button"
@@ -1244,14 +1186,13 @@ export function FullStudioWorkspace() {
                           const url =
                             activeProject.launchConfig?.brandKit.sourceUrl ||
                             "heavenclip.com";
-                          const nextLaunch = extractBrandFromUrl(url, st.id);
-                          setActiveProject(nextLaunch, true);
+                          setActiveProject(extractBrandFromUrl(url, st.id), true);
                         }}
                         className={cn(
-                          "rounded-full px-2.5 py-1 text-[11px] font-medium",
+                          "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                           activeProject.launchConfig?.styleId === st.id
-                            ? "bg-[#0D0D0F] text-white"
-                            : "bg-white text-[#3F3F46]"
+                            ? "border-violet-500 bg-violet-500/20 text-white"
+                            : "border-white/10 bg-[#14141A] text-zinc-300 hover:text-white"
                         )}
                       >
                         {st.name.replace(" Launch", "")}
@@ -1261,10 +1202,10 @@ export function FullStudioWorkspace() {
                 </div>
 
                 {activeProject.launchConfig && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase text-[#6E6E73]">
-                        Brand Primary Hex
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-3.5 py-2.5">
+                      <span className="font-semibold text-zinc-200">
+                        Brand Accent Color
                       </span>
                       <input
                         type="color"
@@ -1281,19 +1222,19 @@ export function FullStudioWorkspace() {
                                 },
                               },
                             },
-                            `brand hex → ${e.target.value}`
+                            `brand color → ${e.target.value}`
                           )
                         }
-                        className="h-7 w-12 cursor-pointer rounded border border-black/15"
+                        className="h-7 w-11 cursor-pointer rounded border border-white/20 bg-transparent"
                       />
                     </div>
 
                     {activeProject.launchConfig.scenes.map((sc, idx) => (
                       <div
                         key={sc.id}
-                        className="rounded-xl border border-black/[0.07] bg-[#F5F5F7]/70 p-2.5"
+                        className="rounded-2xl border border-white/10 bg-[#09090B] p-3"
                       >
-                        <p className="font-mono text-[10px] text-[#6E6E73]">
+                        <p className="text-[10px] font-semibold text-zinc-500">
                           {sc.label}
                         </p>
                         <input
@@ -1317,7 +1258,7 @@ export function FullStudioWorkspace() {
                               `edited ${sc.label}`
                             );
                           }}
-                          className="mt-1 w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-xs font-semibold text-[#0D0D0F]"
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#14141A] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-violet-500 focus:outline-none"
                         />
                       </div>
                     ))}
@@ -1329,141 +1270,67 @@ export function FullStudioWorkspace() {
         </aside>
       </div>
 
-      {/* BOTTOM MULTI-TRACK TIMELINE & SCRUBBABLE RULER (Premotio app.premotio.com style) */}
-      <div className="mx-3 mb-3 rounded-[24px] border border-black/[0.07] bg-white p-4 shadow-sm">
-        {/* Timecode Ruler */}
-        <div
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const ratio = Math.max(
-              0,
-              Math.min(1, (e.clientX - rect.left) / rect.width)
-            );
-            setCurrentTimeSec(ratio * activeProject.durationSec);
-          }}
-          className="relative cursor-pointer select-none pb-2"
-        >
-          <div className="flex justify-between font-mono text-[10px] text-[#86868B]">
-            {rulerTicks.map((sec) => (
-              <span key={sec}>{sec}s</span>
-            ))}
-          </div>
-
-          {/* Tracks Stack */}
-          <div className="relative mt-2 space-y-1.5">
-            {/* Playhead Needle */}
-            <div
-              style={{
-                left: `${Math.min(
-                  100,
-                  (currentTimeSec / Math.max(1, activeProject.durationSec)) * 100
-                )}%`,
-              }}
-              className="pointer-events-none absolute -top-3 bottom-0 z-30 w-[2px] bg-[#0D0D0F]"
-            >
-              <span className="absolute -left-[5px] -top-1 h-3 w-3 rounded-full bg-[#0D0D0F]" />
-            </div>
-
-            {/* Row 1: Video Cuts & Silences */}
-            <div className="relative flex h-7 w-full overflow-hidden rounded-lg bg-[#F5F5F7]">
-              {activeProject.segments.map((seg) => {
-                const leftPct = (seg.startSec / activeProject.durationSec) * 100;
-                const widthPct =
-                  ((seg.endSec - seg.startSec) / activeProject.durationSec) * 100;
-                const cutOut = seg.isSilence && !seg.kept && activeProject.silencesRemoved;
-                return (
-                  <div
-                    key={seg.id}
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                    className={cn(
-                      "absolute top-0 bottom-0 flex items-center px-2 font-mono text-[10px] border-r border-white",
-                      cutOut
-                        ? "bg-red-500/15 text-red-700 line-through"
-                        : "bg-[#0D0D0F] text-white"
-                    )}
-                  >
-                    <span className="truncate">{seg.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Row 2: Motion Graphics & AI B-Roll */}
-            <div className="relative h-6 w-full overflow-hidden rounded-lg bg-[#F5F5F7]">
-              {activeProject.motionGraphics.map((mg) => {
-                const leftPct = (mg.startSec / activeProject.durationSec) * 100;
-                const widthPct =
-                  ((mg.endSec - mg.startSec) / activeProject.durationSec) * 100;
-                return (
-                  <div
-                    key={mg.id}
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                    className="absolute top-0.5 bottom-0.5 flex items-center rounded-md bg-violet-600 px-2 font-mono text-[9px] font-semibold text-white"
-                  >
-                    <span className="truncate">{mg.title}</span>
-                  </div>
-                );
-              })}
-
-              {activeProject.brollVisuals.map((br) => {
-                const leftPct = (br.startSec / activeProject.durationSec) * 100;
-                const widthPct =
-                  ((br.endSec - br.startSec) / activeProject.durationSec) * 100;
-                return (
-                  <div
-                    key={br.id}
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                    className="absolute top-0.5 bottom-0.5 flex items-center rounded-md bg-sky-600 px-2 font-mono text-[9px] font-semibold text-white"
-                  >
-                    <span className="truncate">AI: {br.title}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* EXPORT MODAL */}
+      {/* CLEAN EXPORT MODAL */}
       {exportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-white/12 bg-[#121216] p-6 text-white shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold tracking-tight text-[#0D0D0F]">
-                Export “{activeProject.title}”
-              </h3>
+              <h3 className="text-lg font-bold">Export Video</h3>
               <button
                 type="button"
                 onClick={() => {
                   setExportOpen(false);
                   setExportDoneMsg(null);
                 }}
-                className="rounded-full p-1.5 hover:bg-black/5"
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-1 text-xs text-[#6E6E73]">
-              {activeProject.aspectRatio} · {activeProject.resolution} ·{" "}
-              {activeProject.fps} FPS · {activeProject.audio.loudnormLufs ? "-14 LUFS" : "Raw Audio"}
+            <p className="mt-1 text-xs text-zinc-400">
+              Choose quality and download your finished edit.
             </p>
+
+            {/* Quality Picker */}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {(["1080p", "4K"] as const).map((res) => (
+                <button
+                  key={res}
+                  type="button"
+                  onClick={() =>
+                    applySpecMutation(
+                      { ...activeProject, resolution: res },
+                      `quality → ${res}`
+                    )
+                  }
+                  className={cn(
+                    "rounded-2xl border py-2.5 text-xs font-semibold transition",
+                    activeProject.resolution === res
+                      ? "border-violet-500 bg-violet-500/20 text-white"
+                      : "border-white/10 bg-[#09090B] text-zinc-400"
+                  )}
+                >
+                  {res === "4K" ? "4K Ultra HD" : "1080p Full HD"}
+                </button>
+              ))}
+            </div>
 
             <div className="mt-5 space-y-2.5">
               <button
                 type="button"
                 disabled={renderingWebm}
                 onClick={handleBrowserVideoExport}
-                className="flex w-full items-center justify-between rounded-2xl bg-[#0D0D0F] px-4 py-3.5 text-left text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
+                className="flex w-full items-center justify-between rounded-2xl bg-violet-600 px-4 py-3.5 text-left text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-60"
               >
                 <div>
                   <p>
                     {renderingWebm
-                      ? "Rendering frames in browser…"
-                      : "Render & Download Video (.webm)"}
+                      ? "Rendering video…"
+                      : `Download Video (${activeProject.resolution})`}
                   </p>
-                  <p className="font-mono text-[11px] font-normal text-white/65">
-                    25 credits · Instant local render
+                  <p className="text-[11px] font-normal text-violet-200">
+                    Ready to post on Reels, TikTok & Shorts
                   </p>
                 </div>
                 <Download className="h-4 w-4" />
@@ -1475,36 +1342,20 @@ export function FullStudioWorkspace() {
                   const srt = exportSpecToSrt(activeProject);
                   downloadTextFile(
                     `${activeProject.id}-captions.srt`,
-                    srt || "1\n00:00:00,000 --> 00:00:04,000\nHeavenClip Subtitles\n",
+                    srt || "1\n00:00:00,000 --> 00:00:04,000\nHeavenClip\n",
                     "text/plain"
                   );
-                  setExportDoneMsg("Downloaded word-synced .srt subtitles!");
+                  setExportDoneMsg("Subtitles (.srt) downloaded!");
                 }}
-                className="flex w-full items-center justify-between rounded-2xl border border-black/10 bg-[#F5F5F7] px-4 py-3 text-left text-xs font-semibold text-[#0D0D0F] hover:bg-black/[0.06]"
+                className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-[#09090B] px-4 py-3 text-left text-xs font-semibold text-zinc-200 hover:bg-white/[0.06]"
               >
-                <span>Download Word-Synced Subtitles (.srt)</span>
-                <Download className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  downloadTextFile(
-                    `${activeProject.id}-project-spec.json`,
-                    JSON.stringify(activeProject, null, 2),
-                    "application/json"
-                  );
-                  setExportDoneMsg("Downloaded Remotion ProjectSpec (.json)!");
-                }}
-                className="flex w-full items-center justify-between rounded-2xl border border-black/10 bg-[#F5F5F7] px-4 py-3 text-left text-xs font-semibold text-[#0D0D0F] hover:bg-black/[0.06]"
-              >
-                <span>Download Remotion ProjectSpec (.json)</span>
+                <span>Download Subtitles (.srt)</span>
                 <Download className="h-3.5 w-3.5" />
               </button>
             </div>
 
             {exportDoneMsg && (
-              <div className="mt-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-medium text-emerald-300">
                 <Check className="h-4 w-4 shrink-0" />
                 <span>{exportDoneMsg}</span>
               </div>

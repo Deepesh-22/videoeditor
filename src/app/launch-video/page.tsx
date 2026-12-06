@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Globe, Sparkles, X } from "lucide-react";
-import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
-import { ObsidianFooter } from "@/components/layout/ObsidianFooter";
+import { ArrowRight, Check, ChevronDown, Globe, Sparkles, X } from "lucide-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { StageRenderer } from "@/components/studio/StageRenderer";
 import {
   extractBrandFromUrl,
@@ -13,18 +13,38 @@ import {
 import { useStudioStore } from "@/store/useStudioStore";
 import { cn } from "@/lib/utils";
 
+const LAUNCH_FAQS = [
+  {
+    q: "How does HeavenClip Launch work?",
+    a: "Just paste your website link. Our AI agent studies your brand, including its colours, fonts, logo, and content, then builds a launch video using your website as the starting point.",
+  },
+  {
+    q: "Do I need to write prompts or connect AI tools?",
+    a: "No. HeavenClip Launch handles the process for you. You don't need to connect an AI account, configure plugins, or write long prompts. Just paste your link and choose a launch style.",
+  },
+  {
+    q: "Can I customize the generated video?",
+    a: "Yes. You can edit scenes, text, colours, fonts, pictures, music, and sound effects. You stay in control of the final video.",
+  },
+  {
+    q: "How much does a launch video cost?",
+    a: "Each launch video costs $5, with a one-time payment and no subscription. Your finished video can be downloaded in HD, ready to share.",
+  },
+];
+
 export default function LaunchVideoPage() {
   const router = useRouter();
   const { setActiveProject } = useStudioStore();
 
   const [url, setUrl] = useState("linear.app");
-  const [selectedStyle, setSelectedStyle] = useState("studio");
+  const [selectedStyle, setSelectedStyle] = useState("bold");
   const [customHeadline, setCustomHeadline] = useState(
-    "Launch your product like it matters."
+    "Launch your product like it matters"
   );
   const [customMutedHex, setCustomMutedHex] = useState("#A1A1AA");
   const [analyzing, setAnalyzing] = useState(false);
   const [playhead, setPlayhead] = useState(3.8);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const spec = extractBrandFromUrl(url, selectedStyle);
   if (spec.launchConfig) {
@@ -41,20 +61,24 @@ export default function LaunchVideoPage() {
     return () => window.clearInterval(id);
   }, [spec.durationSec]);
 
-  const handleGenerateAndOpen = async (e?: React.FormEvent) => {
+  const handleGenerateAndOpen = async (
+    e?: React.FormEvent,
+    overrideStyle?: string
+  ) => {
     e?.preventDefault();
     setAnalyzing(true);
+    const chosen = overrideStyle || selectedStyle;
     try {
       const res = await fetch("/api/launch-video/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, styleId: selectedStyle }),
+        body: JSON.stringify({ url, styleId: chosen }),
       });
       if (res.ok) {
         const data = await res.json();
         setActiveProject(data.projectSpec, true);
       } else {
-        setActiveProject(spec, true);
+        setActiveProject(extractBrandFromUrl(url, chosen), true);
       }
       router.push("/editor");
     } finally {
@@ -63,205 +87,297 @@ export default function LaunchVideoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <FloatingNavbar />
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+      <Navbar />
 
-      <main className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6">
-        {/* HERO */}
-        <section className="rounded-[30px] border border-black/[0.06] bg-white p-6 text-center shadow-sm sm:p-14">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[#F5F5F7] px-3.5 py-1 font-mono text-[11px] uppercase tracking-wider text-[#0D0D0F]">
-            <Sparkles className="h-3 w-3 text-violet-600" />
-            Ready in minutes · Zero setup · Your brand automatic
-          </span>
+      <main className="heaven-hero-glow mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+        {/* 1. HERO */}
+        <section className="text-center">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1 text-xs font-medium text-violet-300">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Ready in minutes · No setup · Your brand, automatic</span>
+          </div>
 
-          <h1 className="mx-auto mt-5 max-w-4xl text-[clamp(2.5rem,6vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-[#0D0D0F]">
-            Paste your link.
-            <br />
-            Get your (launch) video.
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
+            Paste your link.{" "}
+            <span className="bg-gradient-to-r from-violet-400 to-purple-300 bg-clip-text text-transparent">
+              Get your launch video.
+            </span>
           </h1>
 
-          <p className="mx-auto mt-4 max-w-xl text-sm font-medium text-[#52525B] sm:text-base">
-            Our agent reads your website — colours, typefaces, copy, and metrics
-            — then builds a 60 FPS launch film that looks unmistakably like you.
+          <p className="mx-auto mt-4 max-w-xl text-base text-zinc-400 sm:text-lg">
+            Our agent reads your website. Then it builds a launch video that
+            looks like you.
           </p>
 
           <form
-            onSubmit={handleGenerateAndOpen}
-            className="mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-black/15 bg-[#F5F5F7] p-2 sm:flex-row"
+            onSubmit={(e) => handleGenerateAndOpen(e)}
+            className="mx-auto mt-8 flex max-w-xl flex-col gap-2 rounded-2xl border border-white/15 bg-[#121216] p-2 sm:flex-row"
           >
-            <div className="flex flex-1 items-center gap-2 px-3 py-2">
-              <Globe className="h-4 w-4 text-[#52525B]" />
+            <div className="flex flex-1 items-center gap-2.5 px-3 py-2">
+              <Globe className="h-4 w-4 shrink-0 text-violet-400" />
               <input
                 type="text"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://yourwebsite.com"
-                className="w-full bg-transparent text-sm font-medium text-[#0D0D0F] focus:outline-none"
+                placeholder="yourwebsite.com"
+                className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={analyzing}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D0D0F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200"
             >
               <span>
-                {analyzing ? "Studying brand…" : "Make my launch video"}
+                {analyzing ? "Studying site…" : "Make my launch video"}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          {/* Live Stage Preview */}
+          {/* Sample quick-test domains */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-zinc-500">
+            <span>Try sample:</span>
+            {["linear.app", "stripe.com", "vercel.com", "notion.so"].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setUrl(d)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 transition",
+                  url === d
+                    ? "border-violet-500/50 bg-violet-500/20 text-violet-200"
+                    : "border-white/10 bg-[#121216] text-zinc-400 hover:text-white"
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+
           <div className="mx-auto mt-10 max-w-3xl">
             <StageRenderer spec={spec} currentTimeSec={playhead} />
           </div>
         </section>
 
-        {/* 4-STEP HOW IT WORKS */}
-        <section className="mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              n: "01",
-              t: "Paste your link",
-              d: "Drop your website address. That is all we need to start.",
-            },
-            {
-              n: "02",
-              t: "Agent studies your site",
-              d: "Reads your hex colours, fonts (Aa), words and logo like a motion designer.",
-            },
-            {
-              n: "03",
-              t: "Pick from 25 launch styles",
-              d: "Your brand kit is already injected inside every single style.",
-            },
-            {
-              n: "04",
-              t: "Fine-tune & export HD/4K",
-              d: "Change any scene, word, hex colour or sound, then export.",
-            },
-          ].map((s) => (
-            <div
-              key={s.n}
-              className="rounded-[26px] border border-black/[0.06] bg-white p-6"
-            >
-              <span className="font-mono text-xs text-[#86868B]">{s.n}</span>
-              <h3 className="mt-4 text-lg font-semibold text-[#0D0D0F]">
-                {s.t}
-              </h3>
-              <p className="mt-1.5 text-sm text-[#52525B]">{s.d}</p>
-            </div>
-          ))}
-        </section>
-
-        {/* NO CLAUDE TO CONNECT COMPARISON */}
-        <section className="mt-20 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-[28px] border border-black/[0.06] bg-white p-8">
-            <p className="font-mono text-xs uppercase text-[#86868B]">
-              Other AI Video Tools
-            </p>
-            <ul className="mt-5 space-y-3 text-sm text-[#52525B]">
-              {[
-                "Connect an external Claude / API account first",
-                "Set up Remotion plugins and local CLI tools",
-                "Write 400-word motion prompts by hand",
-                "Record and crop screenshots manually",
-                "Fix mismatched brand colours & fonts by hand",
-              ].map((line) => (
-                <li key={line} className="flex items-center gap-2.5">
-                  <X className="h-4 w-4 shrink-0 text-red-500" />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-[28px] bg-[#0D0D0F] p-8 text-white">
-            <p className="font-mono text-xs uppercase text-violet-300">
-              HeavenClip Launch
-            </p>
-            <ul className="mt-5 space-y-3 text-sm text-white/90">
-              {[
-                "Paste a link. That is it.",
-                "No external AI account to connect",
-                "Zero prompts required to get started",
-                "Visuals, copy & metrics structured automatically",
-                "Exact brand hex codes & fonts picked up for you",
-              ].map((line) => (
-                <li key={line} className="flex items-center gap-2.5">
-                  <Check className="h-4 w-4 shrink-0 text-emerald-400" />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ALL 25 LAUNCH STYLES INTERACTIVE GALLERY */}
+        {/* 2. HOW IT WORKS (4 STEPS) */}
         <section className="mt-24">
           <div className="text-center">
-            <span className="font-mono text-xs uppercase tracking-wider text-[#6E6E73]">
-              25 Handcrafted Brand Presets
-            </span>
-            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-[#0D0D0F] sm:text-5xl">
-              Your idea, in its launch era
+            <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
+              How it works
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              A link in. A launch video out.
             </h2>
-            <p className="mt-2 text-sm text-[#52525B]">
-              Click any style below to preview your URL live above, or open
-              straight in the Studio.
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                n: "01",
+                t: "Paste your link",
+                d: "Drop your website address. That is all we need to start.",
+              },
+              {
+                n: "02",
+                t: "Our agent studies your site",
+                d: "It reads your colours, fonts, words and logo, the way a designer would.",
+              },
+              {
+                n: "03",
+                t: "Pick a launch style",
+                d: "Choose from 25 styles. Your brand is already inside every one.",
+              },
+              {
+                n: "04",
+                t: "Fine-tune and export",
+                d: "Change any scene, word, colour or sound. Then export your video.",
+              },
+            ].map((s) => (
+              <div
+                key={s.n}
+                className="rounded-3xl border border-white/10 bg-[#121216] p-6"
+              >
+                <span className="font-mono text-xs font-bold text-violet-400">
+                  {s.n}
+                </span>
+                <h3 className="mt-3 text-lg font-bold text-white">{s.t}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
+                  {s.d}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. ZERO SETUP COMPARISON */}
+        <section className="mt-24">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
+              Zero setup
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              No Claude to connect. Nothing to set up.
+            </h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Other tools make you connect accounts first. We skip all of it.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-            {LAUNCH_STYLE_PRESETS.map((style) => {
-              const isSelected = selectedStyle === style.id;
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="rounded-3xl border border-white/10 bg-[#121216] p-7">
+              <p className="text-sm font-semibold text-zinc-400">
+                Other AI video tools
+              </p>
+              <ul className="mt-5 space-y-3 text-sm text-zinc-400">
+                {[
+                  "Connect an AI account first",
+                  "Set up plugins and tools",
+                  "Write long prompts",
+                  "Record or upload your own footage",
+                  "Fix colours and fonts by hand",
+                ].map((line) => (
+                  <li key={line} className="flex items-center gap-3">
+                    <X className="h-4 w-4 shrink-0 text-red-400" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-3xl border border-violet-500/40 bg-gradient-to-b from-[#1B1630] to-[#121216] p-7">
+              <p className="text-sm font-semibold text-violet-300">
+                HeavenClip Launch
+              </p>
+              <ul className="mt-5 space-y-3 text-sm text-white">
+                {[
+                  "Paste a link. That is it",
+                  "No AI account to connect",
+                  "No prompt to write",
+                  "We handle the visuals for you",
+                  "Your brand is picked up for you",
+                ].map((line) => (
+                  <li key={line} className="flex items-center gap-3">
+                    <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. AUTO BRAND EXTRACTION */}
+        <section className="mt-24">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
+              Your brand, automatic
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              It already knows how you look.
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="rounded-3xl border border-white/10 bg-[#121216] p-6">
+              <div className="flex gap-2">
+                <span
+                  className="h-6 w-6 rounded-full border border-white/20"
+                  style={{
+                    backgroundColor:
+                      spec.launchConfig?.brandKit.primaryHex || "#8B5CF6",
+                  }}
+                />
+                <span
+                  className="h-6 w-6 rounded-full border border-white/20"
+                  style={{
+                    backgroundColor:
+                      spec.launchConfig?.brandKit.surfaceHex || "#09090B",
+                  }}
+                />
+                <span
+                  className="h-6 w-6 rounded-full border border-white/20"
+                  style={{ backgroundColor: customMutedHex }}
+                />
+              </div>
+              <h3 className="mt-4 text-lg font-bold text-white">Colours</h3>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                Your real brand colours, picked from your site and ready to edit
+                with hex codes.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#121216] p-6">
+              <span className="text-2xl font-extrabold text-violet-400">Aa</span>
+              <h3 className="mt-3 text-lg font-bold text-white">Fonts</h3>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                The typefaces your site uses, matched in your video. Swap them
+                any time.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#121216] p-6">
+              <Sparkles className="h-6 w-6 text-violet-400" />
+              <h3 className="mt-4 text-lg font-bold text-white">Content</h3>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                Your headline, benefits, numbers and logo, turned into scenes
+                automatically.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. ALL 25 LAUNCH STYLES */}
+        <section className="mt-24">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Your idea, in its launch era.
+            </h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Click any of the 25 styles to preview or launch straight into the
+              editor.
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            {LAUNCH_STYLE_PRESETS.map((st) => {
+              const active = selectedStyle === st.id;
               return (
                 <div
-                  key={style.id}
-                  onClick={() => setSelectedStyle(style.id)}
+                  key={st.id}
+                  onClick={() => setSelectedStyle(st.id)}
                   className={cn(
-                    "group cursor-pointer rounded-[22px] border p-4 transition-all hover:-translate-y-0.5",
-                    isSelected
-                      ? "border-[#0D0D0F] bg-white ring-2 ring-[#0D0D0F] shadow-lg"
-                      : "border-black/[0.07] bg-white hover:shadow-md"
+                    "cursor-pointer rounded-2xl border p-4 transition",
+                    active
+                      ? "border-violet-500 bg-violet-500/15"
+                      : "border-white/10 bg-[#121216] hover:border-white/25"
                   )}
                 >
-                  <div
-                    className="flex h-24 flex-col justify-between rounded-2xl p-3 border border-black/10"
-                    style={{
-                      backgroundColor: style.bgHex,
-                      color: style.textHex,
-                    }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: style.accentHex }}
-                      />
-                      <span className="font-mono text-[9px] opacity-70">
-                        {style.tempoBpm} BPM
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold tracking-tight">
-                      {style.name}
-                    </p>
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="h-4 w-4 rounded-full border border-white/25"
+                      style={{ backgroundColor: st.accentHex }}
+                    />
+                    <span className="text-[10px] font-medium text-zinc-400">
+                      {st.tag}
+                    </span>
                   </div>
-
-                  <p className="mt-3 text-xs font-medium text-[#52525B]">
-                    {style.vibe}
+                  <h3 className="mt-3 text-sm font-bold text-white">
+                    {st.name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-zinc-400">
+                    {st.vibe}
                   </p>
-
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const chosen = extractBrandFromUrl(url, style.id);
-                      setActiveProject(chosen, true);
-                      router.push("/editor");
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      handleGenerateAndOpen(undefined, st.id);
                     }}
-                    className="mt-3 w-full rounded-full bg-[#F5F5F7] py-1.5 text-[11px] font-semibold text-[#0D0D0F] transition group-hover:bg-[#0D0D0F] group-hover:text-white"
+                    className="mt-3 w-full rounded-full border border-white/15 bg-white/[0.06] py-1.5 text-[11px] font-semibold text-white transition hover:bg-white hover:text-[#09090B]"
                   >
-                    Use this style →
+                    Use this style
                   </button>
                 </div>
               );
@@ -269,94 +385,142 @@ export default function LaunchVideoPage() {
           </div>
         </section>
 
-        {/* FULL CONTROL SCENE TWEAKER + $5 ONE-TIME PRICING */}
-        <section className="mt-24 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-[28px] border border-black/[0.06] bg-white p-8 lg:col-span-7">
-            <span className="font-mono text-xs uppercase text-[#6E6E73]">
-              Scene 2 · Big Headline Control
-            </span>
-            <h3 className="mt-2 text-2xl font-semibold tracking-tight text-[#0D0D0F]">
-              You stay in control of every word & hex code
-            </h3>
-            <p className="mt-1 text-sm text-[#52525B]">
-              Try editing Scene 2’s headline or secondary hex colour right here
-              — the preview stage above updates live.
+        {/* 6. FULL CONTROL SCENE PREVIEW */}
+        <section className="mt-24 grid grid-cols-1 items-center gap-8 rounded-3xl border border-white/10 bg-[#121216] p-7 sm:p-10 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-violet-400">
+              Full control
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white">
+              You stay in control.
+            </h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Every word, colour, font, picture and sound can be changed. Or
+              leave it as it is. It’s your call.
             </p>
 
-            <div className="mt-6 space-y-4">
-              <div>
-                <label className="block font-mono text-xs text-[#6E6E73]">
-                  Headline Copy
-                </label>
-                <input
-                  type="text"
-                  value={customHeadline}
-                  onChange={(e) => setCustomHeadline(e.target.value)}
-                  className="mt-1 w-full rounded-2xl border border-black/15 bg-[#F5F5F7] px-4 py-2.5 text-sm font-semibold text-[#0D0D0F] focus:bg-white focus:outline-none"
-                />
-              </div>
+            <ul className="mt-5 space-y-2 text-sm text-zinc-300">
+              {[
+                "Edit any scene in one click",
+                "Any colour, with a hex code",
+                "Your own fonts and pictures",
+                "Music and sound effects, built in",
+              ].map((pt) => (
+                <li key={pt} className="flex items-center gap-2.5">
+                  <Check className="h-4 w-4 text-violet-400" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-              <div className="flex items-center gap-4">
-                <div>
-                  <label className="block font-mono text-xs text-[#6E6E73]">
-                    Subheadline Hex
-                  </label>
-                  <div className="mt-1 flex items-center gap-2 rounded-xl border border-black/15 bg-[#F5F5F7] px-3 py-1.5">
-                    <input
-                      type="color"
-                      value={customMutedHex}
-                      onChange={(e) => setCustomMutedHex(e.target.value)}
-                      className="h-6 w-6 cursor-pointer rounded border-0"
-                    />
-                    <span className="font-mono text-xs font-semibold">
-                      {customMutedHex.toUpperCase()}
-                    </span>
-                  </div>
-                </div>
+          <div className="rounded-2xl border border-white/10 bg-[#09090B] p-5 lg:col-span-6">
+            <p className="font-mono text-xs text-zinc-400">
+              Scene 2 · Big headline
+            </p>
+            <input
+              type="text"
+              value={customHeadline}
+              onChange={(e) => setCustomHeadline(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-white/12 bg-[#14141A] px-3.5 py-2.5 text-sm font-semibold text-white focus:border-violet-500 focus:outline-none"
+            />
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-xs text-zinc-400">Subheadline hex</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-zinc-300">
+                  {customMutedHex}
+                </span>
+                <input
+                  type="color"
+                  value={customMutedHex}
+                  onChange={(e) => setCustomMutedHex(e.target.value)}
+                  className="h-7 w-10 cursor-pointer rounded border border-white/20 bg-transparent"
+                />
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="flex flex-col justify-between rounded-[28px] border border-[#0D0D0F] bg-white p-8 shadow-xl lg:col-span-5">
-            <div>
-              <span className="rounded-full bg-violet-100 px-3 py-1 font-mono text-[11px] font-semibold text-violet-800">
-                50% OFF · Pay Once, No Subscription
-              </span>
-              <div className="mt-5 flex items-baseline gap-2">
-                <span className="text-2xl text-[#86868B] line-through">$10</span>
-                <span className="text-5xl font-bold tracking-tight text-[#0D0D0F]">
-                  $5
-                </span>
-                <span className="text-xs text-[#6E6E73]">/ launch video</span>
-              </div>
-              <ul className="mt-6 space-y-2.5 text-sm text-[#27272A]">
-                {[
-                  "AI builds your launch video from your website URL",
-                  "All 25 Launch Styles unlocked",
-                  "Edit every word, hex colour, font & screenshot",
-                  "Royalty-free music & transition SFX included",
-                  "Download in HD / 4K, ready to post",
-                ].map((f) => (
-                  <li key={f} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-[#0D0D0F]" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
+        {/* 7. ONE-TIME $5 LAUNCH VIDEO PRICING */}
+        <section className="mx-auto mt-24 max-w-md text-center">
+          <div className="rounded-3xl border border-violet-500/50 bg-gradient-to-b from-[#1B1630] to-[#121216] p-8 shadow-[0_0_50px_-15px_rgba(139,92,246,0.35)]">
+            <span className="rounded-full bg-violet-500/20 px-3 py-1 text-xs font-semibold text-violet-300">
+              50% OFF · Limited Offer
+            </span>
+            <h3 className="mt-4 text-2xl font-bold text-white">Launch Video</h3>
+            <p className="mt-1 text-xs text-zinc-400">
+              Pay once for each video. No subscription.
+            </p>
+
+            <div className="mt-5 flex items-baseline justify-center gap-2">
+              <span className="text-xl text-zinc-500 line-through">$10</span>
+              <span className="text-5xl font-extrabold text-white">$5</span>
+              <span className="text-sm text-zinc-400">/ per launch video</span>
             </div>
+
+            <ul className="mt-6 space-y-2.5 border-t border-white/10 pt-5 text-left text-sm text-zinc-200">
+              {[
+                "AI builds your launch video for you",
+                "Built from your website link",
+                "Edit every word, colour, font and picture",
+                "Music and sound effects included",
+                "Download in HD, ready to post",
+              ].map((line) => (
+                <li key={line} className="flex items-center gap-2.5">
+                  <Check className="h-4 w-4 shrink-0 text-violet-400" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
 
             <button
               type="button"
               onClick={() => handleGenerateAndOpen()}
-              className="mt-8 w-full rounded-full bg-[#0D0D0F] py-3.5 text-sm font-semibold text-white transition hover:bg-black"
+              className="mt-7 w-full rounded-full bg-white py-3 text-sm font-semibold text-[#09090B] transition hover:bg-zinc-200"
             >
-              Make my launch video →
+              Make my launch video
             </button>
+          </div>
+        </section>
+
+        {/* 8. LAUNCH FAQ */}
+        <section className="mx-auto mt-24 max-w-3xl">
+          <h2 className="text-center text-3xl font-bold tracking-tight text-white">
+            Questions, answered.
+          </h2>
+          <div className="mt-8 divide-y divide-white/10 rounded-3xl border border-white/10 bg-[#121216] px-6">
+            {LAUNCH_FAQS.map((item, idx) => {
+              const open = openFaq === idx;
+              return (
+                <div key={item.q} className="py-5">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 text-left"
+                  >
+                    <span className="text-base font-semibold text-white">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-zinc-400 transition-transform",
+                        open && "rotate-180 text-white"
+                      )}
+                    />
+                  </button>
+                  {open && (
+                    <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                      {item.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       </main>
 
-      <ObsidianFooter />
+      <Footer />
     </div>
   );
 }

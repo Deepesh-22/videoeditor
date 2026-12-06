@@ -1,115 +1,95 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, PlayCircle } from "lucide-react";
-import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
-import { ObsidianFooter } from "@/components/layout/ObsidianFooter";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 
-const TUTORIAL_MODULES = [
+const TUTORIALS = [
   {
-    badge: "Module 01 · 2 min walkthrough",
+    badge: "Walkthrough 01 · 2 min",
     title: "HeavenClip AI Editor Tutorial",
     subtitle:
-      "Watch how to turn raw 4K camera footage into a finished vertical edit with one prompt.",
+      "Watch how to turn your raw video into a finished short-form edit, step by step.",
     steps: [
-      "Drop an MP4, MOV, AVI, or WebM clip directly onto the Studio stage.",
-      "Type one natural-language instruction (e.g., 'Remove silences, add Hinglish captions & stat cards').",
-      "Refine anything via Chat-to-Edit or manual transcript word-clicks, then export in 4K 60fps.",
+      "Drop your MP4, MOV, AVI, or WebM video up to 4K into HeavenClip.",
+      "Describe the edit in one prompt — silences removed, hooks found, dynamic captions, motion graphics, and AI visuals.",
+      "Ask for any tweak in plain words and export your finished 9:16 video in 4K.",
     ],
-    ctaHref: "/editor",
-    ctaLabel: "Try AI Editor now",
+    href: "/editor",
+    cta: "Open AI Video Editor",
   },
   {
-    badge: "Module 02 · 90 sec walkthrough",
+    badge: "Walkthrough 02 · 90 sec",
     title: "HeavenClip AI Clipper Tutorial",
-    subtitle:
-      "Turn one long podcast, interview, or YouTube talk into ranked 9:16 clips.",
+    subtitle: "Turn one long video into ready-to-post clips with AI Clipper.",
     steps: [
-      "Paste your long-form recording link or upload your multi-speaker session.",
-      "Choose Active-Speaker Face Tracking or Podcast Split Two-Up framing.",
-      "Review clips ranked by Virality Score (0–99) and customize any winner in Studio.",
+      "Upload your raw talking-head or podcast recording into the editor.",
+      "Use AI Quick Edit to trim pauses, pull your strongest hook to the start, and sync 90+ language captions.",
+      "Customize colors or motion callouts and download ready-to-post vertical clips.",
     ],
-    ctaHref: "/clipper",
-    ctaLabel: "Open AI Clipper",
-  },
-  {
-    badge: "Module 03 · 60 sec walkthrough",
-    title: "HeavenClip Launch Video Tutorial",
-    subtitle:
-      "Paste your product URL and generate a branded motion launch film across 25 styles.",
-    steps: [
-      "Enter your landing page link — our scraper picks up real hex colours, fonts & copy.",
-      "Audition 25 handcrafted motion themes from Classic & Studio to Neon & Cinematic.",
-      "Fine-tune any scene's headline or hex swatch and download in HD/4K.",
-    ],
-    ctaHref: "/launch-video",
-    ctaLabel: "Build Launch Video",
+    href: "/editor",
+    cta: "Try in Editor",
   },
 ];
 
 export default function TutorialPage() {
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <FloatingNavbar />
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+      <Navbar />
 
-      <main className="mx-auto max-w-[1200px] px-4 pt-12 sm:px-6">
+      <main className="heaven-hero-glow mx-auto max-w-5xl px-4 pt-14 sm:px-6 sm:pt-20">
         <div className="text-center">
-          <span className="font-mono text-xs uppercase tracking-wider text-[#6E6E73]">
-            Step-by-Step Guides
-          </span>
-          <h1 className="mt-2 text-4xl font-semibold tracking-[-0.048em] text-[#0D0D0F] sm:text-6xl">
-            HeavenClip (Tutorials)
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            HeavenClip Tutorial
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[#52525B] sm:text-base">
-            Master one-prompt editing, long-form viral clipping, and automated
-            brand launch videos in under five minutes.
+          <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400 sm:text-base">
+            Watch how to turn your raw video into a finished edit, step by step.
           </p>
         </div>
 
         <div className="mt-12 space-y-6">
-          {TUTORIAL_MODULES.map((mod) => (
+          {TUTORIALS.map((item) => (
             <div
-              key={mod.title}
-              className="grid grid-cols-1 items-center gap-8 rounded-[30px] border border-black/[0.06] bg-white p-6 shadow-sm sm:p-10 lg:grid-cols-12"
+              key={item.title}
+              className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-white/10 bg-[#121216] p-6 sm:p-10 lg:grid-cols-12"
             >
               <div className="lg:col-span-7">
-                <span className="rounded-full bg-[#F5F5F7] px-3 py-1 font-mono text-[11px] font-semibold text-[#3F3F46]">
-                  {mod.badge}
+                <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
+                  {item.badge}
                 </span>
-                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#0D0D0F] sm:text-3xl">
-                  {mod.title}
+                <h2 className="mt-3 text-2xl font-bold text-white">
+                  {item.title}
                 </h2>
-                <p className="mt-2 text-sm text-[#52525B]">{mod.subtitle}</p>
+                <p className="mt-2 text-sm text-zinc-400">{item.subtitle}</p>
 
-                <ol className="mt-5 space-y-2.5 text-sm text-[#1D1D1F]">
-                  {mod.steps.map((s, idx) => (
-                    <li key={s} className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0D0D0F] font-mono text-[10px] text-white">
-                        {idx + 1}
+                <ol className="mt-5 space-y-2.5 text-sm text-zinc-300">
+                  {item.steps.map((step, i) => (
+                    <li key={step} className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[11px] font-bold text-white">
+                        {i + 1}
                       </span>
-                      <span>{s}</span>
+                      <span>{step}</span>
                     </li>
                   ))}
                 </ol>
 
                 <Link
-                  href={mod.ctaHref}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0D0D0F] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-black"
+                  href={item.href}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-zinc-200"
                 >
-                  <span>{mod.ctaLabel}</span>
+                  <span>{item.cta}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
               <Link
-                href={mod.ctaHref}
-                className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[22px] bg-[#0D0D0F] text-white lg:col-span-5"
+                href={item.href}
+                className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#09090B] lg:col-span-5"
               >
-                <div className="pointer-events-none absolute h-40 w-40 rounded-full bg-violet-500/30 blur-3xl" />
-                <PlayCircle className="relative z-10 h-14 w-14 text-white/90 transition-transform duration-300 group-hover:scale-110" />
-                <span className="relative z-10 mt-3 font-mono text-xs text-white/70">
-                  Interactive Sandbox Demo →
+                <div className="pointer-events-none absolute h-36 w-36 rounded-full bg-violet-600/25 blur-3xl" />
+                <PlayCircle className="relative z-10 h-14 w-14 text-white transition-transform duration-300 group-hover:scale-110" />
+                <span className="relative z-10 mt-2.5 text-xs font-medium text-zinc-400">
+                  Try interactive walkthrough →
                 </span>
               </Link>
             </div>
@@ -117,7 +97,7 @@ export default function TutorialPage() {
         </div>
       </main>
 
-      <ObsidianFooter />
+      <Footer />
     </div>
   );
 }

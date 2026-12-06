@@ -1,21 +1,16 @@
 import { create } from "zustand";
-import {
-  SAMPLE_PROJECTS,
-  type ProjectSpec,
-} from "@/lib/project-spec";
+import { SAMPLE_PROJECTS, type ProjectSpec } from "@/lib/project-spec";
 
-export interface ToolCallBadge {
-  tool: string;
-  argsSummary: string;
-  resultSummary: string;
+export interface AppliedChangeBadge {
+  label: string;
+  detail: string;
 }
 
 export interface ChatTurn {
   id: string;
   role: "user" | "assistant";
   content: string;
-  agentName?: "HeavenClip" | "Claude" | "ChatGPT" | "Cursor";
-  toolCalls?: ToolCallBadge[];
+  changes?: AppliedChangeBadge[];
   timestamp: string;
   undoSnapshotId?: string;
 }
@@ -36,9 +31,6 @@ export interface UserSession {
 }
 
 interface StudioState {
-  hasSeenIntro: boolean;
-  setHasSeenIntro: (seen: boolean) => void;
-
   user: UserSession;
   signInDemo: (name: string, email: string, plan?: UserSession["plan"]) => void;
   signOut: () => void;
@@ -72,45 +64,23 @@ interface StudioState {
 
 const INITIAL_CHAT: ChatTurn[] = [
   {
-    id: "init-1",
-    role: "user",
-    content: "Remove silences, pull the strongest hook to 0:00, and add bold kinetic captions + stat cards.",
-    timestamp: "Just now",
-  },
-  {
-    id: "init-2",
+    id: "welcome-1",
     role: "assistant",
-    agentName: "HeavenClip",
     content:
-      "Done — I trimmed 2 dead-air pauses with 65ms phoneme buffers, locked your 98-score hook at 0:00, synced word-by-word captions, and placed 3 motion graphic cards.",
-    toolCalls: [
-      {
-        tool: "heavenclip / trim_silences",
-        argsSummary: "threshold -38dB, buffer 65ms",
-        resultSummary: "Removed 2.3s dead air",
-      },
-      {
-        tool: "heavenclip / set_captions",
-        argsSummary: "Hormozi Pop · 90+ lang auto",
-        resultSummary: "Synced 34 words",
-      },
-      {
-        tool: "heavenclip / add_motion_graphic ×3",
-        argsSummary: "HookHeadline, StatCounter, Checklist",
-        resultSummary: "3 cards placed",
-      },
+      "Your video is ready! Silences are trimmed, captions are synced, and motion graphics are placed. Ask for any change below in plain words.",
+    changes: [
+      { label: "Silences removed", detail: "Clean natural cuts" },
+      { label: "Captions added", detail: "Auto-synced words" },
+      { label: "Motion graphics", detail: "2 cards placed" },
     ],
-    timestamp: "Just now",
+    timestamp: "Ready",
   },
 ];
 
 export const useStudioStore = create<StudioState>((set, get) => ({
-  hasSeenIntro: false,
-  setHasSeenIntro: (seen) => set({ hasSeenIntro: seen }),
-
   user: {
     signedIn: false,
-    name: "Guest Creator",
+    name: "Creator",
     email: "",
     plan: "Guest",
     credits: 250,
@@ -136,7 +106,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     set({
       user: {
         signedIn: false,
-        name: "Guest Creator",
+        name: "Creator",
         email: "",
         plan: "Guest",
         credits: 250,
@@ -172,7 +142,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   projects: SAMPLE_PROJECTS,
   activeProject: SAMPLE_PROJECTS[0],
-  currentTimeSec: 0.8,
+  currentTimeSec: 0.6,
   isPlaying: true,
 
   undoStack: [],
@@ -198,47 +168,46 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   selectProjectById: (id) => {
     const found = get().projects.find((p) => p.id === id);
-    if (found) {
-      set({
-        activeProject: found,
-        currentTimeSec: 0,
-        undoStack: [],
-        redoStack: [],
-      });
-    }
+    if (!found) return;
+    set({
+      activeProject: found,
+      currentTimeSec: 0,
+      undoStack: [],
+      redoStack: [],
+    });
   },
 
   applySpecMutation: (nextSpec, changeLabel, chatTurn) =>
     set((state) => {
-      const snapshotId = `undo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const snapId = `snap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const entry: UndoEntry = {
-        id: snapshotId,
+        id: snapId,
         label: changeLabel,
         specSnapshot: structuredClone(state.activeProject),
       };
-      const updatedProjects = state.projects.map((p) =>
+
+      const nextProjects = state.projects.map((p) =>
         p.id === nextSpec.id ? nextSpec : p
       );
-      const nextChat = chatTurn
+
+      const nextTurns = chatTurn
         ? [
             ...state.chatTurns,
             {
               ...chatTurn,
-              id: `turn-${Date.now()}`,
+              id: `msg-${Date.now()}`,
               timestamp: "Just now",
-              undoSnapshotId: snapshotId,
+              undoSnapshotId: snapId,
             },
           ]
         : state.chatTurns;
 
       return {
         activeProject: nextSpec,
-        projects: updatedProjects.some((p) => p.id === nextSpec.id)
-          ? updatedProjects
-          : [nextSpec, ...updatedProjects],
-        undoStack: [...state.undoStack.slice(-19), entry],
+        projects: nextProjects,
+        undoStack: [...state.undoStack.slice(-24), entry],
         redoStack: [],
-        chatTurns: nextChat,
+        chatTurns: nextTurns,
       };
     }),
 
@@ -246,7 +215,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     set((state) => {
       if (!state.undoStack.length) return state;
       const last = state.undoStack[state.undoStack.length - 1];
-      const redoEntry: UndoEntry = {
+      const currentEntry: UndoEntry = {
         id: `redo-${Date.now()}`,
         label: last.label,
         specSnapshot: structuredClone(state.activeProject),
@@ -257,7 +226,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           p.id === last.specSnapshot.id ? last.specSnapshot : p
         ),
         undoStack: state.undoStack.slice(0, -1),
-        redoStack: [...state.redoStack, redoEntry],
+        redoStack: [...state.redoStack, currentEntry],
       };
     }),
 
@@ -265,7 +234,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     set((state) => {
       if (!state.redoStack.length) return state;
       const last = state.redoStack[state.redoStack.length - 1];
-      const undoEntry: UndoEntry = {
+      const currentEntry: UndoEntry = {
         id: `undo-${Date.now()}`,
         label: last.label,
         specSnapshot: structuredClone(state.activeProject),
@@ -276,7 +245,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           p.id === last.specSnapshot.id ? last.specSnapshot : p
         ),
         redoStack: state.redoStack.slice(0, -1),
-        undoStack: [...state.undoStack, undoEntry],
+        undoStack: [...state.undoStack, currentEntry],
       };
     }),
 
@@ -299,7 +268,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       chatTurns: [
         ...state.chatTurns,
         {
-          id: `user-${Date.now()}`,
+          id: `usr-${Date.now()}`,
           role: "user",
           content,
           timestamp: "Just now",

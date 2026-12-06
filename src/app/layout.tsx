@@ -5,9 +5,9 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "heavenclip — raw footage into polished motion",
+  title: "AI Video Editor & Motion Graphics | HeavenClip",
   description:
-    "Turn raw clips into polished 9:16 Reels, TikToks, Shorts & Launch Videos from one simple prompt. Auto captions in 90+ languages, motion graphics, AI visuals & 4K export.",
+    "HeavenClip is an AI video editor that turns raw footage into polished vertical 9:16 videos with one prompt — auto captions in 90+ languages, hooks, motion graphics, AI visuals, and branded launch videos.",
 };
 
 export default function RootLayout({
@@ -16,8 +16,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="font-sans antialiased bg-[#F5F5F7] text-[#0D0D0F]">
+    <html lang="en" className="dark">
+      <body className="min-h-screen bg-[#09090B] font-sans text-[#FAFAFA] antialiased">
         {children}
       </body>
     </html>

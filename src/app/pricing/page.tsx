@@ -1,18 +1,18 @@
 import React from "react";
-import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
-import { OdometerPricingSection } from "@/components/marketing/OdometerPricingSection";
+import { Navbar } from "@/components/layout/Navbar";
+import { PricingSection } from "@/components/marketing/PricingSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
-import { ObsidianFooter } from "@/components/layout/ObsidianFooter";
+import { Footer } from "@/components/layout/Footer";
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <FloatingNavbar />
-      <main className="pt-4">
-        <OdometerPricingSection />
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+      <Navbar />
+      <main className="heaven-hero-glow pt-4">
+        <PricingSection />
         <FaqSection />
       </main>
-      <ObsidianFooter />
+      <Footer />
     </div>
   );
 }
