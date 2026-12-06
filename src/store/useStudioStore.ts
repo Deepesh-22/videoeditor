@@ -68,12 +68,7 @@ const INITIAL_CHAT: ChatTurn[] = [
     id: "welcome-1",
     role: "assistant",
     content:
-      "Your video is ready! Silences are trimmed, captions are synced, and motion graphics are placed. Ask for any change below in plain words.",
-    changes: [
-      { label: "Silences removed", detail: "Clean natural cuts" },
-      { label: "Captions added", detail: "Auto-synced words" },
-      { label: "Motion graphics", detail: "2 cards placed" },
-    ],
+      "Explore the sample or upload a video. Use the controls to make edits and preview them here.",
     timestamp: "Ready",
   },
 ];
@@ -178,6 +173,7 @@ export const useStudioStore = create<StudioState>()(
             currentTimeSec: 0,
             undoStack: [],
             redoStack: [],
+            chatTurns: INITIAL_CHAT,
           };
         }),
 

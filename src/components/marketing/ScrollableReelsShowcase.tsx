@@ -188,7 +188,7 @@ function ReelOverlay({ style }: { style: ReelCardItem["overlayStyle"] }) {
 
 export function ScrollableReelsShowcase() {
   const router = useRouter();
-  const { setActiveProject } = useStudioStore();
+  const { setActiveProject, projects } = useStudioStore();
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const slotRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -314,9 +314,11 @@ export function ScrollableReelsShowcase() {
   const openReelInStudio = (projectId: string) => {
     if (dragDistanceRef.current > 7) return;
     const found =
-      SAMPLE_PROJECTS.find((p) => p.id === projectId) || SAMPLE_PROJECTS[0];
-    setActiveProject(found, true);
-    router.push("/editor");
+      projects.find((p) => p.id === projectId) || SAMPLE_PROJECTS.find((p) => p.id === projectId);
+    if (found) {
+      setActiveProject(found, true);
+      router.push("/editor");
+    }
   };
 
   return (
@@ -331,7 +333,7 @@ export function ScrollableReelsShowcase() {
           Edited with HeavenClip
         </h2>
         <p className="mt-2.5 text-sm sm:text-[15px] text-zinc-400">
-          Watch raw clips become polished short-form videos.
+          Explore sample edits in the studio.
         </p>
       </div>
 

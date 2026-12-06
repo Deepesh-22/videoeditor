@@ -9,10 +9,11 @@ import { PremotioHeroSection } from "@/components/marketing/PremotioHeroSection"
 import { ScrollableReelsShowcase } from "@/components/marketing/ScrollableReelsShowcase";
 import { PricingSection } from "@/components/marketing/PricingSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
-import { SAMPLE_PROJECTS, type ProjectSpec } from "@/lib/project-spec";
+import { SAMPLE_PROJECTS } from "@/lib/project-spec";
 import { extractBrandFromUrl } from "@/lib/launch-styles";
 import { useStudioStore } from "@/store/useStudioStore";
-import { cn, formatTimecode } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { createUploadProject } from "@/lib/upload-project";
 
 const STEP_TWO_CHIPS = [
   "Remove silences",
@@ -27,7 +28,7 @@ const STEP_TWO_CHIPS = [
 
 export function HomeLanding() {
   const router = useRouter();
-  const { setActiveProject, applySpecMutation } = useStudioStore();
+  const { setActiveProject } = useStudioStore();
 
   // Hero state
   const [heroPrompt, setHeroPrompt] = useState(
@@ -73,81 +74,17 @@ export function HomeLanding() {
 
   const handleVideoFileToStudio = async (
     file: File,
-    promptToApply: string,
-    chipsToApply: string[]
+    _promptToApply: string,
+    _chipsToApply: string[]
   ) => {
-    const objectUrl = URL.createObjectURL(file);
-    let detectedDuration = 18;
     try {
-      detectedDuration = await new Promise<number>((resolve) => {
-        const v = document.createElement("video");
-        v.preload = "metadata";
-        v.onloadedmetadata = () =>
-          resolve(
-            Number.isFinite(v.duration) && v.duration > 1
-              ? Math.min(180, Number(v.duration.toFixed(1)))
-              : 18
-          );
-        v.onerror = () => resolve(18);
-        v.src = objectUrl;
-      });
-    } catch {
-      detectedDuration = 18;
+      const project = await createUploadProject(file, "Your Upload");
+      setUploadedName(file.name);
+      setActiveProject(project, true);
+      router.push("/editor");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Could not open this video.");
     }
-
-    const base = structuredClone(SAMPLE_PROJECTS[0]);
-    const scale = detectedDuration / Math.max(1, base.durationSec);
-
-    const uploadedSpec: ProjectSpec = {
-      ...base,
-      id: `upload-${Date.now()}`,
-      title: file.name.replace(/\.[^.]+$/, ""),
-      creatorName: "Your Upload",
-      displayDuration: formatTimecode(detectedDuration),
-      durationSec: detectedDuration,
-      segments: base.segments.map((s) => ({
-        ...s,
-        startSec: Number((s.startSec * scale).toFixed(2)),
-        endSec: Number((s.endSec * scale).toFixed(2)),
-      })),
-      captions: {
-        ...base.captions,
-        words: base.captions.words.map((w) => ({
-          ...w,
-          startSec: Number((w.startSec * scale).toFixed(2)),
-          endSec: Number((w.endSec * scale).toFixed(2)),
-        })),
-      },
-      sourceMedia: {
-        ...base.sourceMedia,
-        kind: "uploaded_video",
-        videoUrl: objectUrl,
-        fileName: file.name,
-        detectedLanguage: "Auto-Detected (90+ Langs)",
-      },
-    };
-    setUploadedName(file.name);
-    setActiveProject(uploadedSpec, true);
-
-    try {
-      const res = await fetch("/api/ai/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: promptToApply,
-          selectedChips: chipsToApply,
-          strictCapabilities: chipsToApply.length > 0,
-          currentSpec: uploadedSpec,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        applySpecMutation(data.updatedSpec, data.changeSummary);
-      }
-    } catch {
-      // Keep uploaded spec ready
-    }
-    router.push("/editor");
   };
 
   const handleStartFromHero = async (e?: React.FormEvent) => {

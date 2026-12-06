@@ -1,23 +1,25 @@
-# HeavenClip — AI Video Editor & Motion Graphics
+# HeavenClip editor prototype
 
-Turn raw footage into polished vertical `9:16` short-form videos and branded launch videos with **one prompt**.
+A Next.js prototype for previewing and editing short-form video projects.
 
-## Features Included (Matching [heavenclip.com](https://www.heavenclip.com/))
+## What works
 
-- **One-Prompt AI Video Editor (`/`, `/editor`):**
-  - Drop `MP4`, `MOV`, `AVI`, or `WEBM` videos up to `4K`.
-  - Toggle **Captions**, **Hooks**, **Full Auto Editing**, **Motion Graphics**, **AI Visuals**, **Remove Silences**, **Auto Zooms**, and **Filters & Color Grading** in one click — or describe any edit in plain words.
-  - Supports **90+ auto-detected languages** (English, Hindi, Hinglish, Urdu, Arabic, Spanish, French, Portuguese, and more).
-  - Instant **Before / After** comparison, clickable transcript word jump/cut, Undo/Redo, `.webm` video export, and `.srt` subtitle export.
-- **HeavenClip Launch (`/launch-video`):**
-  - Paste any website link (`linear.app`, `stripe.com`, `vercel.com`, or your own domain).
-  - Automatically extracts brand hex colours, typography (`Aa`), and 6 structured launch scenes across **all 25 Launch Styles** (*Classic*, *Bold*, *Minimal*, *Cinematic*, *Neon*, *Dark*, *Clean*, *Fast*, *Smooth*, *Showcase*, *Pop*, *Midnight*, *Sunrise*, *Brand*, *Rapid*, *Studio*, *Premium*, *Loud*, *Motion*, *White*, *Focus*, *Colorful*, *Grand*, *Next-Gen*, *Ultimate*).
-- **Complete Site Pages:**
-  - `/` · `/editor` · `/launch-video` · `/pricing` · `/tutorial` · `/blog` · `/blog/we-tried-5-ai-video-editors` · `/contact` · `/dashboard` · `/login` · `/signup` · `/forgot-password` · `/privacy` · `/terms`.
+- Upload a video supported by your browser, preview it, and adjust color, zooms, graphics, and manually entered captions. Captions entered in the Script tab are spread evenly over the clip; they are not speech-synced.
+- Edit the example projects, undo and redo changes, and download captions as SRT.
+- Record an edited WebM in real time using the browser's canvas and MediaRecorder APIs. The export includes the uploaded video's audio; its rendered graphics and captions can differ from the preview. AI visual cards currently appear only in the preview.
+- The homepage reel cards open editable **still-image sample projects**; they are not original recorded footage.
 
-## Local Development
+## Current limitations
+
+This is a prototype, not a complete AI video editing service. Automatic transcription, translation, speech-based silence detection, real AI-generated B-roll, and reliable full video cutting are not implemented. Prompt handling uses rules rather than a generative AI service. Account, payment, contact, and launch-video flows are demo implementations, not connected production services. Uploaded video files are available only in the current browser session; export before refreshing or closing the tab. WebM export requires a compatible browser such as Chrome or Edge and may be slow at high resolutions.
+
+## Development and smoke tests
 
 ```bash
 npm install
 npm run dev
+# In another terminal, default is http://localhost:3001:
+node tests/editor-smoke.cjs http://localhost:3000
 ```
+
+The smoke test covers upload project initialization, error handling, page responses and representative editing API behavior. It does not replace an interactive browser test of video playback and export.

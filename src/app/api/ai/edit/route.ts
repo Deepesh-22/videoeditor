@@ -431,33 +431,14 @@ export async function POST(req: Request) {
       summaries.push(`applied ${preset.replace("_", " ")} filter`);
     }
 
-    // Fallback: Full auto edit pass for any natural-language prompt
+    // Never claim an unsupported instruction has been applied.
     if (changes.length === 0) {
-      next.silencesRemoved = true;
-      next.hookOptimized = true;
-      next.captions.enabled = true;
-      const cardTitle =
-        rawPrompt.length > 2 && rawPrompt.length <= 32
-          ? rawPrompt
-          : "Polished with HeavenClip";
-      next.motionGraphics = [
-        {
-          id: `mg-auto-${Date.now()}`,
-          type: "KineticCallout",
-          title: cardTitle,
-          subtitle: "Captions · Motion · AI Visuals",
-          badge: "AI EDIT",
-          accentColor: "#A855F7",
-          startSec: 0.4,
-          endSec: 4.0,
-        },
-        ...next.motionGraphics.slice(0, 1),
-      ];
-      changes.push(
-        { label: "Full Auto Edit", detail: "Silences trimmed & captions synced" },
-        { label: "Motion graphic", detail: cardTitle }
-      );
-      summaries.push("completed full AI edit");
+      return NextResponse.json({
+        updatedSpec: next,
+        changes: [],
+        assistantMessage: "I couldn't apply that instruction. Try a supported color, caption style, zoom, or graphic setting.",
+        changeSummary: "No changes applied",
+      });
     }
 
     const changeSummary = summaries.join(", ");
