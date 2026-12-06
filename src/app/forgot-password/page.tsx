@@ -1,67 +1,16 @@
-"use client";
-
-import React, { useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
-import { HeavenClipMark } from "@/components/brand/HeavenClipMark";
+import { HeavenClipLogo } from "@/components/brand/HeavenClipMark";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F5F7] p-4">
-      <div className="w-full max-w-md rounded-[30px] border border-black/[0.07] bg-white p-8 shadow-xl">
-        <div className="flex items-center gap-2.5">
-          <HeavenClipMark size={28} />
-          <span className="text-lg font-semibold tracking-tight">heavenclip</span>
-        </div>
-
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-[#0D0D0F]">
-          Reset your password
-        </h1>
-        <p className="mt-1 text-xs text-[#6E6E73]">
-          Enter your email and we will send you a magic reset link.
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] p-4 text-[#111111]">
+      <div className="w-full max-w-md rounded-[28px] border border-black/[0.08] bg-white p-8 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.12)]">
+        <HeavenClipLogo size={28} variant="light" />
+        <h1 className="mt-6 text-2xl font-medium tracking-[-0.035em]">Password <span className="font-normal">(reset)</span></h1>
+        <p className="mt-3 text-sm leading-relaxed text-[#111111]/65">
+          This prototype does not have account authentication or password reset emails. No reset link has been sent.
         </p>
-
-        {sent ? (
-          <div className="mt-6 flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-xs font-medium text-emerald-800">
-            <Check className="h-4 w-4 shrink-0" />
-            <span>Reset instructions sent to {email}.</span>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (email) setSent(true);
-            }}
-            className="mt-6 space-y-4"
-          >
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@studio.com"
-              className="w-full rounded-2xl border border-black/15 bg-[#F5F5F7] px-4 py-2.5 text-sm focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="w-full rounded-full bg-[#0D0D0F] py-3 text-sm font-semibold text-white transition hover:bg-black"
-            >
-              Send reset link
-            </button>
-          </form>
-        )}
-
-        <div className="mt-6 text-center">
-          <Link
-            href="/login"
-            className="text-xs font-semibold text-[#0D0D0F] hover:underline"
-          >
-            ← Back to sign in
-          </Link>
-        </div>
+        <Link href="/login" className="mt-6 inline-flex rounded-full bg-[#111111] px-5 py-3 text-sm font-medium text-white">Continue to the demo</Link>
       </div>
     </div>
   );

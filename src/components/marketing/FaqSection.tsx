@@ -1,33 +1,33 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const FAQS = [
   {
     q: "What is HeavenClip?",
-    a: "HeavenClip is a One-Prompt & Chat-to-Edit AI video studio that turns raw creator footage into polished short-form videos — complete with silence cuts, viral hooks, dynamic captions, motion graphics, AI visuals, and color grading.",
+    a: "HeavenClip is an AI video editor that helps you create polished short-form videos with one prompt.",
   },
   {
-    q: "Do I need video editing or After Effects skills?",
-    a: "Not at all. Upload your raw clip (or paste your website link for a Launch Video), describe the look you want in plain English, and our AI Director builds the entire ProjectSpec. You can tweak anything by chatting or clicking directly on the timeline.",
+    q: "Do I need editing skills to use HeavenClip?",
+    a: "No. Describe the edit you want, and AI helps handle the editing.",
   },
   {
-    q: "Do I need extra plugins or separate AI subscriptions?",
-    a: "No. Transcription, silence trimming, motion graphic cards, FLUX AI B-roll visuals, optical shaders (Flare, Prism, Bend), and 4K rendering are all unified inside one browser workspace.",
+    q: "Do I need extra plugins or AI tools?",
+    a: "No. Edit videos with captions, motion graphics, and AI visuals in one place.",
   },
   {
-    q: "What video formats and lengths are supported?",
-    a: "Import MP4, MOV, AVI, or WebM up to 4K resolution. Create vertical 9:16 Reels, TikToks, and YouTube Shorts up to 3 minutes long — or reframe in 1 click to 4:5, 1:1, 3:4, 4:3, and 16:9.",
+    q: "What types of videos can I create?",
+    a: "Create vertical 9:16 short-form videos up to 3 minutes long for Instagram Reels, TikTok, and YouTube Shorts, plus branded product launch videos from any website link.",
+  },
+  {
+    q: "Can I customize my AI-edited videos?",
+    a: "Yes. Ask for changes using simple text instructions and refine your edit anytime.",
   },
   {
     q: "Which languages does HeavenClip support?",
-    a: "HeavenClip automatically detects the spoken language in your footage with nothing to configure. Over 90+ languages are supported — including English, Hindi, Hinglish, Urdu, Arabic, Spanish, French, and Portuguese — with captions and motion cards matching automatically.",
-  },
-  {
-    q: "Can I undo or manually customize AI edits?",
-    a: "Yes. Every Chat-to-Edit command creates a non-destructive snapshot with instant Undo/Redo, plus full manual control over transcript words, colors, fonts, zoom beats, and audio loudness.",
+    a: "HeavenClip automatically detects the language spoken in your video, so there is nothing to choose. It supports 90+ languages, including English, Hindi, Hinglish, Urdu, Arabic, Spanish, French and Portuguese. Captions, AI templates and motion graphics follow the same language.",
   },
 ];
 
@@ -35,17 +35,20 @@ export function FaqSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="mx-auto mt-32 max-w-4xl px-4 sm:px-6">
+    <section id="faq" className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       <div className="text-center">
-        <span className="font-mono text-xs uppercase tracking-wider text-[#6E6E73]">
-          Questions, Answered
-        </span>
-        <h2 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-[#0D0D0F] sm:text-5xl">
-          Frequently asked questions
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+          FAQ
+        </p>
+        <h2 className="mt-2 text-3xl font-medium leading-[1.0] tracking-[-0.045em] text-[#111111] sm:text-[48px]">
+          Frequently asked <span className="font-normal">(questions)</span>
         </h2>
+        <p className="mt-2.5 text-sm text-[#111111]/60">
+          Everything you need to know about editing with HeavenClip.
+        </p>
       </div>
 
-      <div className="mt-10 divide-y divide-black/[0.08] rounded-[28px] border border-black/[0.06] bg-white px-6 py-2 shadow-sm sm:px-8">
+      <div className="mt-10 divide-y divide-black/[0.07] rounded-[28px] border border-black/[0.08] bg-white px-6 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:px-8">
         {FAQS.map((item, idx) => {
           const isOpen = openIdx === idx;
           return (
@@ -55,33 +58,21 @@ export function FaqSection() {
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
                 className="flex w-full items-center justify-between gap-4 text-left"
               >
-                <span className="text-base font-semibold tracking-tight text-[#0D0D0F] sm:text-lg">
+                <span className="text-base font-medium tracking-[-0.015em] text-[#111111]">
                   {item.q}
                 </span>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-[#0D0D0F]">
-                  {isOpen ? (
-                    <Minus className="h-3.5 w-3.5" />
-                  ) : (
-                    <Plus className="h-3.5 w-3.5" />
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-[#111111]/45 transition-transform duration-200",
+                    isOpen && "rotate-180 text-[#111111]"
                   )}
-                </span>
+                />
               </button>
-
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <p className="pt-3 text-sm leading-relaxed text-[#52525B] sm:text-[15px]">
-                      {item.a}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {isOpen && (
+                <p className="mt-3 text-sm leading-relaxed text-[#111111]/65">
+                  {item.a}
+                </p>
+              )}
             </div>
           );
         })}

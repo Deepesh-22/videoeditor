@@ -1,104 +1,104 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
-import { ObsidianFooter } from "@/components/layout/ObsidianFooter";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 
 const CONTENDERS = [
   {
     num: "01",
-    name: "Claude Motion Workflows — Great for Code, Clumsy on Raw Footage",
-    verdict: "No direct 4K raw upload; clips word tails without VAD buffers.",
+    name: "Claude — Great for Code, Hard on Raw Footage",
+    verdict: "Requires manual setup and doesn’t directly edit camera clips.",
     points: [
-      "Code-only motion scripts generate short animations rather than cutting real talking-head camera files.",
-      "Without Silero VAD phoneme padding (65ms pre / 85ms post), scripted FFmpeg cuts clip spoken word endings.",
-      "Creators end up re-watching timelines to fix subtitle drift and off-center vertical crops.",
+      "Requires configuring external tools and scripts before editing a single second of video.",
+      "Automated cuts without speech padding often clip the ends of spoken words.",
+      "Still leaves you manually fixing subtitle timing and vertical framing.",
     ],
   },
   {
     num: "02",
-    name: "VEED — Heavy Browser Lag & No True Motion Graphics",
-    verdict: "Separate manual tools instead of a single unified prompt.",
+    name: "VEED — Heavy Browser Timelines",
+    verdict: "Disconnected tools instead of a single prompt.",
     points: [
-      "Lacks dynamic spring-driven motion graphic cards triggered by spoken metrics and comparisons.",
-      "Large 4K files bog down desktop browser timelines without an instant 720p GOP-15 proxy architecture.",
-      "Requires clicking through multiple disconnected panels instead of describing the edit in one prompt.",
+      "Requires clicking through multiple panels rather than describing the finished video once.",
+      "Large 4K files slow down browser timelines.",
+      "Motion graphics still require manual placement.",
     ],
   },
   {
     num: "03",
-    name: "InVideo AI — Unpredictable Credit Burn & Stock Slideshows",
-    verdict: "Replaces your authentic creator presence with generic stock clips.",
+    name: "InVideo AI — Stock Slideshow Focus",
+    verdict: "Built for stock compilations rather than your own camera footage.",
     points: [
-      "Credits drain rapidly on minor prompt tweaks and failed generations.",
-      "Outputs lean heavily on stock-video compilations rather than elevating your actual camera footage.",
-      "Manual edits after generation frequently knock voiceover and on-screen subtitles out of sync.",
+      "Replaces creator personality with generic stock clips.",
+      "Small text tweaks burn extra credits quickly.",
     ],
   },
   {
     num: "04",
-    name: "Canva — Built for Static Slides, Not Modern 60fps Reels",
-    verdict: "Manual frame-by-frame work with rigid transitions.",
+    name: "Canva — Built for Slides, Not Short-Form Video",
+    verdict: "Manual cutting and caption alignment.",
     points: [
-      "You still chop silences by hand, align word captions manually, and drag layers one by one.",
-      "Rigid slide transitions lack optical shaders, beat-synced punch zooms, and -14 LUFS loudness mastering.",
+      "Silences and hooks still have to be trimmed manually.",
+      "No conversational AI editing for vertical Reels, TikTok, or Shorts.",
     ],
   },
   {
     num: "05",
-    name: "HeavenClip — True One-Prompt & Chat-to-Edit Motion Studio",
-    verdict: "One prompt builds the full non-destructive ProjectSpec.",
+    name: "HeavenClip — One Prompt. A Fully Edited Video.",
+    verdict: "Captions, hooks, motion graphics, and AI visuals in one place.",
     points: [
-      "Upload raw MP4, MOV, AVI, or WebM up to 4K: silences cut cleanly, hooks move to 0:00, and auto-zooms land on emphasis.",
-      "Built-in motion graphics, FLUX AI B-roll visuals, optical Prism/Flare/Bend shaders, and 90+ auto-detected languages (including English, Hinglish, Hindi, Urdu, Arabic, and Spanish).",
-      "Predictable creator pricing starting at $3/month (up to 5 full edits) with instant Undo on every Chat-to-Edit turn.",
+      "Drop raw MP4, MOV, AVI, or WebM up to 4K and describe the edit in one prompt.",
+      "Automatically detects 90+ spoken languages including English, Hindi, Hinglish, Urdu, Arabic, and Spanish.",
+      "Starts at $3/month with AI Launch Videos included.",
     ],
   },
 ];
 
 export default function BlogComparisonArticle() {
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <FloatingNavbar />
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
+      <Navbar />
 
       <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
         <Link
           href="/blog"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52525B] hover:text-[#0D0D0F]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111]/60 hover:text-[#111111]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Blog
         </Link>
 
-        <article className="mt-6 rounded-[30px] border border-black/[0.06] bg-white p-7 shadow-sm sm:p-12">
-          <span className="rounded-full bg-violet-100 px-3 py-1 font-mono text-[11px] font-semibold text-violet-800">
+        <article className="mt-6 rounded-[28px] border border-black/[0.08] bg-white p-7 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-11">
+          <span className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-1 text-xs font-medium text-[#111111]">
             Comparisons · November 22, 2026 · 4 min read
           </span>
 
-          <h1 className="mt-4 text-3xl font-semibold leading-[1.04] tracking-[-0.045em] text-[#0D0D0F] sm:text-5xl">
+          <h1 className="mt-4 text-3xl font-medium leading-[1.05] tracking-[-0.04em] text-[#111111] sm:text-4xl">
             We Tried 5 AI Video Editors So You Don’t Have To
           </h1>
 
-          <p className="mt-4 text-base leading-relaxed text-[#52525B]">
-            AI promises to cut video editing from three hours to sixty seconds —
-            yet most tools still leave creators fighting laggy timelines,
-            clipped words, and generic stock slideshows. Here is what happened
-            when we tested all five side by side.
+          <p className="mt-4 text-sm leading-relaxed text-[#111111]/65 sm:text-base">
+            We tested Claude, VEED, InVideo AI, and Canva on real creator raw
+            footage. Here is where each falls short — and why HeavenClip
+            finishes a full edit from one prompt.
           </p>
 
-          <div className="mt-10 space-y-8">
+          <div className="mt-8 space-y-4">
             {CONTENDERS.map((c) => (
               <section
                 key={c.num}
-                className="rounded-2xl border border-black/[0.07] bg-[#F5F5F7]/70 p-6"
+                className="rounded-[22px] border border-black/[0.07] bg-[#F7F7F5] p-5"
               >
-                <span className="font-mono text-xs text-[#6E6E73]">{c.num}</span>
-                <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#0D0D0F]">
+                <span className="font-mono text-xs text-[#111111]/45">
+                  {c.num}
+                </span>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#111111]">
                   {c.name}
                 </h2>
-                <p className="mt-1 text-xs font-semibold text-violet-700">
+                <p className="mt-1 text-xs font-medium text-[#D9232E]">
                   {c.verdict}
                 </p>
-                <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#3F3F46]">
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#111111]/70">
                   {c.points.map((pt) => (
                     <li key={pt}>{pt}</li>
                   ))}
@@ -107,26 +107,25 @@ export default function BlogComparisonArticle() {
             ))}
           </div>
 
-          <div className="mt-10 rounded-3xl bg-[#0D0D0F] p-8 text-center text-white">
-            <h3 className="text-2xl font-semibold tracking-tight">
-              Ready to stop fighting your timeline?
+          <div className="mt-10 rounded-[26px] bg-[#050506] p-7 text-center text-white">
+            <h3 className="text-xl font-medium tracking-[-0.03em] text-white">
+              Try HeavenClip on your next video
             </h3>
-            <p className="mt-2 text-sm text-white/70">
-              Try the full HeavenClip Studio right in your browser — no signup
-              required.
+            <p className="mt-1.5 text-sm text-white/65">
+              One prompt. Captions, hooks, motion graphics, and 4K export.
             </p>
             <Link
               href="/editor"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-semibold text-[#0D0D0F] transition hover:bg-white/90"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-medium text-[#111111] transition hover:bg-zinc-200"
             >
-              <span>Open HeavenClip Studio</span>
+              <span>Start editing</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </article>
       </main>
 
-      <ObsidianFooter />
+      <Footer />
     </div>
   );
 }

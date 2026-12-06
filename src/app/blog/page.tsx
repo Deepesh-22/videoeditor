@@ -1,61 +1,61 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
-import { ObsidianFooter } from "@/components/layout/ObsidianFooter";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 
 export default function BlogIndexPage() {
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <FloatingNavbar />
+    <div className="min-h-screen bg-[#F7F7F5] text-[#111111]">
+      <Navbar />
 
-      <main className="mx-auto max-w-4xl px-4 pt-12 sm:px-6">
+      <main className="mx-auto max-w-4xl px-4 pt-12 sm:px-6 sm:pt-16">
         <div className="text-center">
-          <span className="font-mono text-xs uppercase tracking-wider text-[#6E6E73]">
-            Editorial & Benchmarks
-          </span>
-          <h1 className="mt-2 text-4xl font-semibold tracking-[-0.048em] text-[#0D0D0F] sm:text-6xl">
-            The HeavenClip (Blog)
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#111111]/45">
+            Journal
+          </p>
+          <h1 className="mt-2 text-4xl font-medium leading-[0.98] tracking-[-0.045em] text-[#111111] sm:text-[60px]">
+            The HeavenClip <span className="font-normal">(blog)</span>
           </h1>
-          <p className="mt-3 text-sm text-[#52525B] sm:text-base">
-            Guides, workflow comparisons, and motion engineering notes for modern creators.
+          <p className="mt-3 text-sm text-[#111111]/60 sm:text-base">
+            Guides, comparisons and tips for editing videos faster with AI.
           </p>
         </div>
 
-        <article className="mt-12 rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-sm transition hover:shadow-md sm:p-10">
-          <div className="flex items-center gap-3 font-mono text-xs text-[#6E6E73]">
-            <span className="rounded-full bg-violet-100 px-3 py-0.5 font-semibold text-violet-800">
+        <article className="mt-12 rounded-[28px] border border-black/[0.08] bg-white p-7 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.08)] sm:p-10">
+          <div className="flex items-center gap-3 text-xs text-[#111111]/55">
+            <span className="rounded-full border border-black/10 bg-[#F7F7F5] px-3 py-0.5 font-medium text-[#111111]">
               Comparisons
             </span>
             <span>November 22, 2026 · 4 min read</span>
           </div>
 
-          <h2 className="mt-4 text-2xl font-semibold tracking-tight text-[#0D0D0F] sm:text-4xl">
+          <h2 className="mt-4 text-2xl font-medium tracking-[-0.03em] text-[#111111] sm:text-3xl">
             <Link
               href="/blog/we-tried-5-ai-video-editors"
-              className="hover:underline"
+              className="transition hover:opacity-70"
             >
               We Tried 5 AI Video Editors So You Don’t Have To
             </Link>
           </h2>
 
-          <p className="mt-3 text-sm leading-relaxed text-[#52525B] sm:text-base">
-            We tested Claude code-motion workflows, VEED, InVideo AI, and Canva
-            on real creator raw footage. See where each falls short and why a
-            declarative ProjectSpec + One-Prompt engine finishes the full edit.
+          <p className="mt-3 text-sm leading-relaxed text-[#111111]/65 sm:text-base">
+            We tested Claude, VEED, InVideo AI and Canva for video editing. See
+            where each falls short and why HeavenClip AI finishes a full edit
+            from one prompt.
           </p>
 
           <Link
             href="/blog/we-tried-5-ai-video-editors"
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0D0D0F] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-black"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs font-medium text-white transition hover:bg-[#27272A]"
           >
-            <span>Read full breakdown</span>
+            <span>Read article</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </article>
       </main>
 
-      <ObsidianFooter />
+      <Footer />
     </div>
   );
 }

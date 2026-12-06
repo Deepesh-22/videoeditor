@@ -6,13 +6,14 @@ import { cn } from "@/lib/utils";
 interface HeavenClipMarkProps {
   size?: number;
   inverted?: boolean;
+  monochrome?: boolean;
   className?: string;
 }
 
 /**
- * Premotio-inspired symmetrical fanned motion-frames squircle mark.
- * `inverted=false`: Carbon black squircle with crisp white fanned cinema blades (Navbar / Preloader).
- * `inverted=true`: Pure white squircle with carbon black fanned cinema blades (Monumental Obsidian Footer).
+ * Symmetrical fanned motion-frames squircle mark.
+ * - `inverted=true`: Pure white squircle with carbon black fanned cinema blades (Monumental Footer / Dark Nav).
+ * - `inverted=false` (or `monochrome=true`): Carbon black squircle with crisp white fanned cinema blades (Light Pill Nav / Loader).
  */
 export function HeavenClipMark({
   size = 28,
@@ -48,5 +49,31 @@ export function HeavenClipMark({
       <path d="M25.5 25L30.2 28.5V45L25.5 49V25Z" fill={fgPrimary} />
       <path d="M38.5 25L33.8 28.5V45L38.5 49V25Z" fill={fgPrimary} />
     </svg>
+  );
+}
+
+export function HeavenClipLogo({
+  size = 28,
+  variant = "dark",
+  textClassName,
+}: {
+  size?: number;
+  variant?: "dark" | "light";
+  textClassName?: string;
+}) {
+  const isLight = variant === "light";
+  return (
+    <span className="inline-flex items-center gap-2.5 select-none">
+      <HeavenClipMark size={size} inverted={!isLight} />
+      <span
+        className={cn(
+          "text-[18px] font-bold tracking-[-0.04em]",
+          isLight ? "text-[#111111]" : "text-[#FAFAFA]",
+          textClassName
+        )}
+      >
+        heavenclip
+      </span>
+    </span>
   );
 }

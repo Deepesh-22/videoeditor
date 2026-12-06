@@ -2,27 +2,183 @@ import { NextResponse } from "next/server";
 import {
   applyLanguageSampleToSpec,
   type ColorGradePreset,
-  type DistortionMode,
   type ProjectSpec,
 } from "@/lib/project-spec";
-import type { ToolCallBadge } from "@/store/useStudioStore";
+import type { AppliedChangeBadge } from "@/store/useStudioStore";
 
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as {
-      prompt: string;
+      prompt?: string;
       selectedChips?: string[];
+      strictCapabilities?: boolean;
       currentSpec: ProjectSpec;
-      agentName?: "HeavenClip" | "Claude" | "ChatGPT" | "Cursor";
     };
+
+    if (!body.currentSpec) {
+      return NextResponse.json(
+        { error: "Missing currentSpec payload" },
+        { status: 400 }
+      );
+    }
 
     const rawPrompt = (body.prompt || "").trim();
     const chips = body.selectedChips || [];
-    const combined = `${rawPrompt} ${chips.join(" ")}`.toLowerCase();
+    const chipsLower = chips.map((c) => c.toLowerCase());
+    const promptLower = rawPrompt.toLowerCase();
 
     let next: ProjectSpec = structuredClone(body.currentSpec);
-    const toolCalls: ToolCallBadge[] = [];
+    const changes: AppliedChangeBadge[] = [];
     const summaries: string[] = [];
+
+    // MODE A: Strict Capability Pills / Step-2 Chips from Home Page
+    if (body.strictCapabilities && chips.length > 0) {
+      const fullAuto = chipsLower.some((c) => c.includes("full auto"));
+
+      const wantSilences =
+        fullAuto || chipsLower.some((c) => c.includes("silence"));
+      const wantCaptions =
+        fullAuto || chipsLower.some((c) => c.includes("caption"));
+      const wantHooks = fullAuto || chipsLower.some((c) => c.includes("hook"));
+      const wantMotion =
+        fullAuto || chipsLower.some((c) => c.includes("motion"));
+      const wantVisuals =
+        fullAuto ||
+        chipsLower.some((c) => c.includes("visual") || c.includes("b-roll"));
+      const wantZooms = fullAuto || chipsLower.some((c) => c.includes("zoom"));
+      const wantFilter =
+        fullAuto ||
+        chipsLower.some((c) => c.includes("filter") || c.includes("color"));
+
+      // 1. Silences
+      next.silencesRemoved = wantSilences;
+      next.segments = next.segments.map((s) =>
+        s.isSilence ? { ...s, kept: !wantSilences } : { ...s, kept: true }
+      );
+      if (wantSilences) {
+        changes.push({ label: "Silences removed", detail: "Clean speech cuts" });
+        summaries.push("removed silences");
+      }
+
+      // 2. Captions
+      next.captions.enabled = wantCaptions;
+      if (wantCaptions) {
+        changes.push({ label: "Captions added", detail: "Auto-synced words" });
+        summaries.push("added captions");
+      }
+
+      // 3. Hooks & Motion Graphics
+      next.hookOptimized = wantHooks;
+      const newGraphics = [];
+      if (wantHooks) {
+        newGraphics.push({
+          id: `mg-hook-${Date.now()}`,
+          type: "HookHeadline" as const,
+          title: "ONE PROMPT = FULL EDIT",
+          subtitle: "Hook locked at 0:00",
+          badge: "HOOK",
+          accentColor: "#A855F7",
+          startSec: 0.2,
+          endSec: 3.8,
+        });
+        changes.push({ label: "Hook found", detail: "Placed at 0:00" });
+        summaries.push("found strongest hook");
+      }
+      if (wantMotion) {
+        const midStart = Number((next.durationSec * 0.36).toFixed(1));
+        newGraphics.push({
+          id: `mg-stat-${Date.now()}`,
+          type: "StatCounterCard" as const,
+          title: "10× Faster Editing",
+          subtitle: "Synced to spoken key moment",
+          badge: "MOTION",
+          accentColor: "#34D399",
+          startSec: midStart,
+          endSec: Math.min(next.durationSec, Number((midStart + 4.0).toFixed(1))),
+        });
+        changes.push({ label: "Motion graphics", detail: "Added animated card" });
+        summaries.push("added motion graphics");
+      }
+      next.motionGraphics = newGraphics;
+
+      // 4. AI Visuals / B-Roll
+      if (wantVisuals) {
+        const brStart = Number((next.durationSec * 0.65).toFixed(1));
+        next.brollVisuals = [
+          {
+            id: `br-${Date.now()}`,
+            title: "AI Visual Cutaway",
+            prompt: rawPrompt || "High-impact vertical cutaway",
+            startSec: brStart,
+            endSec: Math.min(next.durationSec, Number((brStart + 3.2).toFixed(1))),
+            layout: "floating_card",
+            gradientFrom: "#7C3AED",
+            gradientTo: "#2563EB",
+            motif: "editorial",
+          },
+        ];
+        changes.push({ label: "AI visuals", detail: "B-roll cutaway added" });
+        summaries.push("added AI visuals");
+      } else {
+        next.brollVisuals = [];
+      }
+
+      // 5. Auto Zooms
+      if (wantZooms) {
+        next.zoomKeyframes = [
+          { id: "zk-1", startSec: 0.2, endSec: 2.6, scale: 1.14, easing: "punch" },
+          {
+            id: "zk-2",
+            startSec: Number((next.durationSec * 0.45).toFixed(1)),
+            endSec: Number((next.durationSec * 0.65).toFixed(1)),
+            scale: 1.12,
+            easing: "smooth",
+          },
+        ];
+        changes.push({ label: "Auto zooms", detail: "Emphasis zooms applied" });
+        summaries.push("applied auto zooms");
+      } else {
+        next.zoomKeyframes = [];
+      }
+
+      // 6. Filters & Color Grading
+      if (wantFilter) {
+        next.fx.colorPreset = "vibrant_reel";
+        next.fx.contrast = 108;
+        next.fx.saturation = 118;
+        changes.push({ label: "Color filter", detail: "Vibrant Creator" });
+        summaries.push("applied color grading");
+      } else {
+        next.fx.colorPreset = "neutral";
+        next.fx.contrast = 100;
+        next.fx.saturation = 100;
+      }
+
+      // Also honor language keywords if typed in hero/step prompt
+      if (promptLower.includes("hinglish")) {
+        next = applyLanguageSampleToSpec(next, "Hinglish");
+      } else if (promptLower.includes("hindi") || promptLower.includes("हिन्दी")) {
+        next = applyLanguageSampleToSpec(next, "Hindi (हिन्दी)");
+      } else if (promptLower.includes("spanish") || promptLower.includes("español")) {
+        next = applyLanguageSampleToSpec(next, "Español");
+      } else if (promptLower.includes("french") || promptLower.includes("français")) {
+        next = applyLanguageSampleToSpec(next, "Français");
+      }
+
+      const changeSummary = summaries.length
+        ? summaries.join(", ")
+        : "configured project settings";
+
+      return NextResponse.json({
+        updatedSpec: next,
+        changes,
+        assistantMessage: `Ready! I ${changeSummary}.`,
+        changeSummary,
+      });
+    }
+
+    // MODE B: Conversational Chat-to-Edit inside /editor
+    const combined = `${promptLower} ${chipsLower.join(" ")}`;
 
     // 1. Silence removal / restore
     if (
@@ -32,17 +188,12 @@ export async function POST(req: Request) {
     ) {
       next.silencesRemoved = false;
       next.segments = next.segments.map((s) => ({ ...s, kept: true }));
-      toolCalls.push({
-        tool: "heavenclip / restore_silences",
-        argsSummary: "all segments",
-        resultSummary: "Restored uncut pauses",
-      });
-      summaries.push("restored uncut pauses");
+      changes.push({ label: "Silences restored", detail: "Original pacing kept" });
+      summaries.push("restored silences");
     } else if (
       combined.includes("silence") ||
-      combined.includes("dead air") ||
       combined.includes("pause") ||
-      combined.includes("tight") ||
+      combined.includes("dead air") ||
       combined.includes("full auto")
     ) {
       next.silencesRemoved = true;
@@ -50,58 +201,37 @@ export async function POST(req: Request) {
       next.segments = next.segments.map((s) =>
         s.isSilence ? { ...s, kept: false } : { ...s, kept: true }
       );
-      toolCalls.push({
-        tool: "heavenclip / trim_silences",
-        argsSummary: "VAD -38dB · 65ms buffer",
-        resultSummary: `Cut ${silenceCount} silent gaps`,
+      changes.push({
+        label: "Silences removed",
+        detail: `${silenceCount} pauses trimmed`,
       });
-      summaries.push(`trimmed ${silenceCount} silences`);
+      summaries.push("removed silences");
     }
 
-    // 2. Language switching (90+ languages auto)
+    // 2. 90+ Language switching
     if (combined.includes("hinglish")) {
       next = applyLanguageSampleToSpec(next, "Hinglish");
-      toolCalls.push({
-        tool: "heavenclip / sync_language",
-        argsSummary: "lang: Hinglish (Roman)",
-        resultSummary: "Synced Hinglish word timing",
-      });
+      changes.push({ label: "Language", detail: "Hinglish captions synced" });
       summaries.push("switched captions to Hinglish");
     } else if (combined.includes("hindi") || combined.includes("हिन्दी")) {
       next = applyLanguageSampleToSpec(next, "Hindi (हिन्दी)");
-      toolCalls.push({
-        tool: "heavenclip / sync_language",
-        argsSummary: "lang: hi-IN",
-        resultSummary: "Synced Devanagari captions",
-      });
+      changes.push({ label: "Language", detail: "Hindi captions synced" });
       summaries.push("switched captions to Hindi");
     } else if (combined.includes("spanish") || combined.includes("español")) {
       next = applyLanguageSampleToSpec(next, "Español");
-      toolCalls.push({
-        tool: "heavenclip / sync_language",
-        argsSummary: "lang: es",
-        resultSummary: "Synced Spanish captions",
-      });
+      changes.push({ label: "Language", detail: "Spanish captions synced" });
       summaries.push("switched captions to Spanish");
     } else if (combined.includes("french") || combined.includes("français")) {
       next = applyLanguageSampleToSpec(next, "Français");
-      toolCalls.push({
-        tool: "heavenclip / sync_language",
-        argsSummary: "lang: fr",
-        resultSummary: "Synced French captions",
-      });
+      changes.push({ label: "Language", detail: "French captions synced" });
       summaries.push("switched captions to French");
     } else if (combined.includes("english")) {
       next = applyLanguageSampleToSpec(next, "English");
-      toolCalls.push({
-        tool: "heavenclip / sync_language",
-        argsSummary: "lang: en",
-        resultSummary: "Synced English captions",
-      });
+      changes.push({ label: "Language", detail: "English captions synced" });
       summaries.push("switched captions to English");
     }
 
-    // 3. Caption styling & hex colors
+    // 3. Captions & Colors
     const hexMatch = rawPrompt.match(/#([0-9a-fA-F]{6})\b/);
     if (
       combined.includes("hide caption") ||
@@ -110,21 +240,21 @@ export async function POST(req: Request) {
       combined.includes("captions off")
     ) {
       next.captions.enabled = false;
-      toolCalls.push({
-        tool: "heavenclip / toggle_captions",
-        argsSummary: "enabled: false",
-        resultSummary: "Captions hidden",
-      });
+      changes.push({ label: "Captions", detail: "Hidden" });
       summaries.push("hid captions");
     } else if (
       combined.includes("caption") ||
       combined.includes("subtitle") ||
       combined.includes("karaoke") ||
-      combined.includes("hormozi") ||
+      combined.includes("bold") ||
       combined.includes("yellow") ||
       combined.includes("cyan") ||
       combined.includes("green") ||
       combined.includes("purple") ||
+      combined.includes("pink") ||
+      combined.includes("top") ||
+      combined.includes("middle") ||
+      combined.includes("bottom") ||
       hexMatch
     ) {
       next.captions.enabled = true;
@@ -134,9 +264,7 @@ export async function POST(req: Request) {
         next.captions.style = "minimal_clean";
       } else if (combined.includes("glass") || combined.includes("pill")) {
         next.captions.style = "glass_pill";
-      } else if (combined.includes("swiss") || combined.includes("editorial")) {
-        next.captions.style = "swiss_editorial";
-      } else if (combined.includes("hormozi") || combined.includes("bold") || combined.includes("pop")) {
+      } else if (combined.includes("bold") || combined.includes("pop")) {
         next.captions.style = "hormozi_pop";
       }
 
@@ -151,289 +279,180 @@ export async function POST(req: Request) {
       } else if (combined.includes("pink") || combined.includes("rose")) {
         next.captions.highlightColor = "#F472B6";
       } else if (combined.includes("purple") || combined.includes("violet")) {
-        next.captions.highlightColor = "#C084FC";
+        next.captions.highlightColor = "#A855F7";
       }
 
       if (combined.includes("top") || combined.includes("higher")) {
         next.captions.positionY = 26;
-      } else if (combined.includes("center") || combined.includes("middle")) {
+      } else if (combined.includes("middle") || combined.includes("center")) {
         next.captions.positionY = 52;
       } else if (combined.includes("bottom") || combined.includes("lower")) {
-        next.captions.positionY = 78;
+        next.captions.positionY = 74;
       }
 
-      toolCalls.push({
-        tool: "heavenclip / update_captions",
-        argsSummary: `${next.captions.style} · ${next.captions.highlightColor}`,
-        resultSummary: "Updated kinetic caption track",
+      changes.push({
+        label: "Captions updated",
+        detail: `${next.captions.highlightColor} highlight`,
       });
-      summaries.push(`styled captions (${next.captions.style})`);
+      summaries.push("updated captions");
     }
 
     // 4. Hooks & Motion Graphics
     if (combined.includes("remove graphic") || combined.includes("clear graphic")) {
       next.motionGraphics = [];
-      toolCalls.push({
-        tool: "heavenclip / clear_motion_graphics",
-        argsSummary: "track: overlays",
-        resultSummary: "Cleared motion overlays",
-      });
-      summaries.push("removed motion graphics");
+      changes.push({ label: "Motion graphics", detail: "Cleared overlays" });
+      summaries.push("cleared motion graphics");
     } else if (
       combined.includes("hook") ||
       combined.includes("stat") ||
-      combined.includes("motion graphic") ||
+      combined.includes("motion") ||
+      combined.includes("graphic") ||
       combined.includes("callout") ||
-      combined.includes("card") ||
-      combined.includes("lower third")
+      combined.includes("card")
     ) {
       next.hookOptimized = true;
       const customQuote = rawPrompt.match(/["“]([^"”]+)["”]/);
       const newCardTitle = customQuote
         ? customQuote[1]
         : combined.includes("stat")
-        ? "3.8× Retention Lift"
+        ? "4.2× Higher Retention"
         : combined.includes("hook")
-        ? "WATCH THIS FIRST"
-        : "BUILT IN ONE PROMPT";
+        ? "STOP SCROLLING"
+        : "KEY TAKEAWAY";
 
-      const startAt = Math.min(Math.max(0.2, next.durationSec * 0.22), next.durationSec - 3.5);
+      const startAt = Math.min(
+        Math.max(0.3, next.durationSec * 0.2),
+        Math.max(0.5, next.durationSec - 3.4)
+      );
       next.motionGraphics = [
-        ...next.motionGraphics.slice(0, 3),
+        ...next.motionGraphics.slice(0, 2),
         {
           id: `mg-${Date.now()}`,
           type: combined.includes("stat")
             ? "StatCounterCard"
-            : combined.includes("lower")
-            ? "LowerThird"
             : combined.includes("hook")
             ? "HookHeadline"
             : "KineticCallout",
           title: newCardTitle,
-          subtitle: "Synced to spoken emphasis",
-          badge: combined.includes("hook") ? "VIRAL HOOK" : "AI MOTION",
+          subtitle: "Synced automatically to your speech",
+          badge: combined.includes("hook") ? "HOOK" : "MOTION",
           accentColor: next.captions.highlightColor || "#A855F7",
           startSec: Number(startAt.toFixed(1)),
           endSec: Number((startAt + 3.4).toFixed(1)),
         },
       ];
-      toolCalls.push({
-        tool: "heavenclip / add_motion_graphic",
-        argsSummary: `"${newCardTitle}"`,
-        resultSummary: `Added at ${startAt.toFixed(1)}s`,
-      });
-      summaries.push(`added "${newCardTitle}" motion graphic`);
+      changes.push({ label: "Motion graphic added", detail: newCardTitle });
+      summaries.push(`added "${newCardTitle}" graphic`);
     }
 
     // 5. AI Visuals / B-Roll
     if (combined.includes("remove b-roll") || combined.includes("remove visual")) {
       next.brollVisuals = [];
-      toolCalls.push({
-        tool: "heavenclip / clear_broll",
-        argsSummary: "track: broll",
-        resultSummary: "Removed AI visuals",
-      });
-      summaries.push("cleared B-roll");
+      changes.push({ label: "AI visuals", detail: "Removed B-roll" });
+      summaries.push("removed AI visuals");
     } else if (
       combined.includes("b-roll") ||
       combined.includes("broll") ||
-      combined.includes("ai visual") ||
       combined.includes("visual")
     ) {
-      const insertAt = Number((next.durationSec * 0.45).toFixed(1));
+      const insertAt = Number((next.durationSec * 0.48).toFixed(1));
       next.brollVisuals = [
-        ...next.brollVisuals.slice(0, 2),
+        ...next.brollVisuals.slice(0, 1),
         {
           id: `br-${Date.now()}`,
-          title: "AI Generated Scene",
-          prompt: rawPrompt || "Editorial high-contrast minimalist visual",
+          title: "AI Visual Cutaway",
+          prompt: rawPrompt || "Polished short-form visual overlay",
           startSec: insertAt,
           endSec: Math.min(next.durationSec, Number((insertAt + 3.0).toFixed(1))),
-          layout: combined.includes("fullscreen") ? "fullscreen" : "floating_card",
+          layout: "floating_card",
           gradientFrom: "#7C3AED",
-          gradientTo: "#06B6D4",
-          motif: "prism",
+          gradientTo: "#2563EB",
+          motif: "editorial",
         },
       ];
-      toolCalls.push({
-        tool: "heavenclip / generate_broll",
-        argsSummary: `FLUX 9:16 @ ${insertAt}s`,
-        resultSummary: "Inserted AI B-roll layer",
-      });
-      summaries.push("generated AI B-roll visual");
+      changes.push({ label: "AI B-roll added", detail: `Placed at ${insertAt}s` });
+      summaries.push("added AI B-roll visual");
     }
 
-    // 6. Auto-Zooms
-    if (combined.includes("zoom")) {
+    // 6. Auto Zooms
+    if (combined.includes("no zoom") || combined.includes("remove zoom")) {
+      next.zoomKeyframes = [];
+      changes.push({ label: "Auto zooms", detail: "Turned off" });
+      summaries.push("removed auto zooms");
+    } else if (combined.includes("zoom")) {
       next.zoomKeyframes = [
-        { id: `zk-${Date.now()}-1`, startSec: 0.2, endSec: 2.8, scale: 1.18, easing: "punch" },
+        { id: `zk-${Date.now()}-1`, startSec: 0.2, endSec: 2.8, scale: 1.15, easing: "punch" },
         {
           id: `zk-${Date.now()}-2`,
           startSec: Number((next.durationSec * 0.5).toFixed(1)),
           endSec: Number((next.durationSec * 0.68).toFixed(1)),
-          scale: 1.15,
+          scale: 1.13,
           easing: "smooth",
         },
       ];
-      toolCalls.push({
-        tool: "heavenclip / set_auto_zooms",
-        argsSummary: "1.18× punch + 1.15× smooth",
-        resultSummary: "Placed 2 beat-synced zooms",
-      });
-      summaries.push("added auto-zoom beats");
+      changes.push({ label: "Auto zooms", detail: "2 emphasis zooms" });
+      summaries.push("applied auto zooms");
     }
 
-    // 7. Distortion (Off / Flare / Prism / Bend) + Color Grading
-    const pctMatch = rawPrompt.match(/(\d{1,3})\s*%/);
-    const amountVal = pctMatch ? Math.min(100, Math.max(0, Number(pctMatch[1]))) : 42;
-    let distChanged: DistortionMode | null = null;
-    if (combined.includes("prism")) distChanged = "prism";
-    else if (combined.includes("flare")) distChanged = "flare";
-    else if (combined.includes("bend") || combined.includes("warp") || combined.includes("distort"))
-      distChanged = "bend";
-    else if (combined.includes("distortion off") || combined.includes("no distortion"))
-      distChanged = "off";
-
-    if (distChanged) {
-      next.fx.distortion = distChanged;
-      next.fx.distortionAmount = distChanged === "off" ? 0 : amountVal;
-      toolCalls.push({
-        tool: "heavenclip / set_distortion",
-        argsSummary: `${distChanged} · ${next.fx.distortionAmount}%`,
-        resultSummary: "Shader pass updated",
-      });
-      summaries.push(`set ${distChanged} distortion (${next.fx.distortionAmount}%)`);
-    }
-
+    // 7. Filters & Color Grading
     if (
       combined.includes("warm") ||
       combined.includes("cinema") ||
       combined.includes("grade") ||
       combined.includes("filter") ||
-      combined.includes("mono") ||
-      combined.includes("black and white") ||
       combined.includes("teal") ||
-      combined.includes("vibrant")
+      combined.includes("vibrant") ||
+      combined.includes("crisp")
     ) {
-      let preset: ColorGradePreset = "cinema_warm";
-      if (combined.includes("mono") || combined.includes("black and white")) {
-        preset = "editorial_mono";
-        next.fx.saturation = 0;
-        next.fx.contrast = 116;
-      } else if (combined.includes("teal") || combined.includes("moody")) {
+      let preset: ColorGradePreset = "vibrant_reel";
+      if (combined.includes("teal") || combined.includes("moody")) {
         preset = "moody_teal";
-        next.fx.warmth = -12;
-        next.fx.contrast = 112;
-      } else if (combined.includes("vibrant") || combined.includes("pop")) {
-        preset = "vibrant_reel";
-        next.fx.saturation = 126;
+        next.fx.warmth = -10;
         next.fx.contrast = 110;
-      } else {
+      } else if (combined.includes("warm") || combined.includes("cinema")) {
         preset = "cinema_warm";
         next.fx.warmth = 14;
-        next.fx.contrast = 110;
+        next.fx.contrast = 108;
         next.fx.saturation = 112;
+      } else if (combined.includes("crisp")) {
+        preset = "crisp_contrast";
+        next.fx.contrast = 114;
+        next.fx.saturation = 106;
+      } else {
+        preset = "vibrant_reel";
+        next.fx.saturation = 120;
+        next.fx.contrast = 108;
       }
       next.fx.colorPreset = preset;
-      toolCalls.push({
-        tool: "heavenclip / set_color_grade",
-        argsSummary: `LUT: ${preset}`,
-        resultSummary: "Applied cinema grade",
+      changes.push({
+        label: "Color filter",
+        detail: preset.replace("_", " "),
       });
-      summaries.push(`applied ${preset.replace("_", " ")} color grade`);
+      summaries.push(`applied ${preset.replace("_", " ")} filter`);
     }
 
-    // 8. Aspect Ratio / Format / Audio
-    if (combined.includes("16:9") || combined.includes("landscape") || combined.includes("youtube")) {
-      next.aspectRatio = "16:9";
-      toolCalls.push({
-        tool: "heavenclip / reframe_canvas",
-        argsSummary: "ratio: 16:9",
-        resultSummary: "Reframed to widescreen 16:9",
+    // Never claim an unsupported instruction has been applied.
+    if (changes.length === 0) {
+      return NextResponse.json({
+        updatedSpec: next,
+        changes: [],
+        assistantMessage: "I couldn't apply that instruction. Try a supported color, caption style, zoom, or graphic setting.",
+        changeSummary: "No changes applied",
       });
-      summaries.push("reframed to 16:9");
-    } else if (combined.includes("1:1") || combined.includes("square")) {
-      next.aspectRatio = "1:1";
-      toolCalls.push({
-        tool: "heavenclip / reframe_canvas",
-        argsSummary: "ratio: 1:1",
-        resultSummary: "Reframed to square 1:1",
-      });
-      summaries.push("reframed to 1:1");
-    } else if (combined.includes("4:5")) {
-      next.aspectRatio = "4:5";
-      toolCalls.push({
-        tool: "heavenclip / reframe_canvas",
-        argsSummary: "ratio: 4:5",
-        resultSummary: "Reframed to portrait 4:5",
-      });
-      summaries.push("reframed to 4:5");
-    } else if (combined.includes("9:16") || combined.includes("vertical") || combined.includes("reel")) {
-      next.aspectRatio = "9:16";
-      toolCalls.push({
-        tool: "heavenclip / reframe_canvas",
-        argsSummary: "ratio: 9:16",
-        resultSummary: "Speaker-tracked 9:16 vertical",
-      });
-      summaries.push("reframed to 9:16");
-    }
-
-    if (combined.includes("soundtrack") || combined.includes("music") || combined.includes("lufs") || combined.includes("audio")) {
-      next.audio.loudnormLufs = true;
-      next.audio.musicTrack = combined.includes("drum") ? "kinetic_drums" : "swiss_pulse";
-      next.audio.musicVolume = 30;
-      toolCalls.push({
-        tool: "heavenclip / set_sound",
-        argsSummary: `${next.audio.musicTrack}.mp3 · -14 LUFS`,
-        resultSummary: "Mastered voice & soundtrack",
-      });
-      summaries.push("mastered audio at -14 LUFS");
-    }
-
-    // Fallback: Full-auto intelligent pass if prompt was generic creative direction
-    if (toolCalls.length === 0) {
-      next.silencesRemoved = true;
-      next.hookOptimized = true;
-      next.captions.enabled = true;
-      const labelTitle =
-        rawPrompt.length > 3 && rawPrompt.length <= 34
-          ? rawPrompt.toUpperCase()
-          : "POLISHED IN ONE PROMPT";
-      next.motionGraphics = [
-        {
-          id: `mg-auto-${Date.now()}`,
-          type: "KineticCallout",
-          title: labelTitle,
-          subtitle: "Auto-cut · Motion · -14 LUFS",
-          badge: "AI EDIT",
-          accentColor: "#A855F7",
-          startSec: 0.4,
-          endSec: 4.0,
-        },
-        ...next.motionGraphics.slice(0, 2),
-      ];
-      toolCalls.push(
-        {
-          tool: "heavenclip / auto_edit_sequence",
-          argsSummary: `"${rawPrompt.slice(0, 36) || "Full Auto Edit"}"`,
-          resultSummary: "Silences cut · Captions & Motion synced",
-        }
-      );
-      summaries.push("applied full one-prompt edit");
     }
 
     const changeSummary = summaries.join(", ");
-    const assistantMessage = `Updated "${next.title}": ${changeSummary}. Preview is live at ${next.fps} FPS — describe another tweak or hit Undo anytime.`;
+    const assistantMessage = `Done! I ${changeSummary}. Watch the live preview or ask for another tweak anytime.`;
 
     return NextResponse.json({
       updatedSpec: next,
-      toolCalls,
+      changes,
       assistantMessage,
       changeSummary,
     });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to process AI edit" },
+      { error: error instanceof Error ? error.message : "Failed to apply edit" },
       { status: 400 }
     );
   }

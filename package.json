@@ -6,7 +6,9 @@
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:smoke": "node tests/editor-smoke.cjs",
+    "test:e2e": "node tests/editor-e2e.cjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.0",
@@ -19,6 +21,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^3.0.2",
+    "webm-muxer": "^5.1.4",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
@@ -26,6 +29,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.65.2",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3"

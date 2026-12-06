@@ -1,29 +1,27 @@
-# HeavenClip Studio — Premotio-Styled AI Video & Motion Platform
+# HeavenClip editor prototype
 
-A full-featured **One-Prompt / Chat-to-Edit Short-Form Video Studio**, **URL-to-Launch-Video Generator (25 Styles)**, and **Long-to-Short AI Clipper** built from the [`HEAVENCLIP_ANALYSIS.md`](./HEAVENCLIP_ANALYSIS.md) architecture and styled with the Swiss editorial motion aesthetic, optical shaders, and micro-interactions of **Premotio**.
+A Next.js prototype for editing uploaded videos and previewing short-form projects.
 
-## Quick Start
+## Editor capabilities
+
+- Upload a browser-supported video, play or scrub it, and adjust color, zoom, decorative cards and manually entered captions. Caption words are initially distributed evenly over the video; they are not speech-aligned.
+- Detect quiet audio locally and remove detected intervals. The Script tab can also cut the time assigned to an individual caption word. Undo, redo and SRT export account for these cuts.
+- Export a WebM using frame-by-frame WebCodecs encoding with source audio and the selected edits. Export can take longer than the clip and uses memory proportional to the source and output. A recent Chrome or Edge is required. Visual cards are decorative templates, not generated footage; filtered footage may be downsampled, and exported overlays can look different from the preview.
+- Homepage reel cards open editable **still-image sample projects**, not original recorded footage.
+
+## Current limitations
+
+This remains a prototype, not a complete AI video editing service. Automatic transcription, translation, actual AI-generated B-roll, and AI-driven video analysis are not implemented. Silence detection is a basic volume threshold, not speech-aware detection; review the result. Prompt handling uses rules rather than a generative AI service. Account, payment and parts of the launch-video flows are demo implementations, not connected production services. Launch templates use preset styles and a website name; the server does not fetch or analyze websites. The contact form opens an email draft in the visitor’s mail app; it does not send mail from the server. Uploaded files are available only in the current browser session; export before refreshing or closing the tab.
+
+## Development and tests
 
 ```bash
 npm install
 npm run dev
+npm run test:smoke
+# Chromium executable required; FFmpeg and FFprobe enable media-content checks.
+CHROMIUM_PATH=/path/to/chromium FFMPEG_PATH=/path/to/ffmpeg \
+  FFPROBE_PATH=/path/to/ffprobe npm run test:e2e
 ```
 
-Open `http://localhost:3000`.
-
-## Key Features & Routes
-
-- **`/` — Premotio-Grade Scroll-Storytelling Landing Page**
-  - Counter `0 → 100` preloader with squircle brand mark handoff
-  - Monumental `mix-blend-difference` split hero + mouse-reactive orbital creator reel cards with chromatic prism trails
-  - Live One-Prompt Composer + drag-and-drop raw `MP4`/`MOV`/`WebM` video upload
-  - Interactive Preset Categories, 4-Step Before/After Studio Specimen, Optical Shader Playground (`Off | Flare | Prism | Bend` + `Amount %`), Connected AI Agent / MCP Console (`Claude · ChatGPT · Cursor`) with 1-click `Undo` pills, Format/4K/60fps Morpher, Rolling Odometer Pricing, FAQ, and Monumental Obsidian Footer
-- **`/editor` — Interactive 60 FPS AI Video Studio (Zero Signup Required)**
-  - Conversational **Chat-to-Edit AI Agent** (`POST /api/ai/edit`) with live tool-call badges and non-destructive `Undo / Redo` snapshots
-  - Upload local `MP4` / `MOV` / `WebM` files or edit creator sample reels
-  - Smart silence-cut playback skipping, word-level transcript seek & cut, 90+ language caption sync (`English`, `Hinglish`, `Hindi`, `Español`, `Français`), 5 caption presets, spring motion graphic overlays, AI B-roll layers, optical distortion shaders, color LUTs, multi-track scrubbable timeline, and real in-browser `.webm`, `.srt`, and `ProjectSpec.json` exports
-- **`/launch-video` — HeavenClip Launch (`URL → 25 Branded Styles`)**
-  - Paste any website URL (`POST /api/launch-video/analyze`) to extract hex colors, typography (`Aa`), and copy across all **25 Launch Styles** with inline scene/hex editing
-- **`/clipper` — HeavenClip AI Clipper (`Long Video → Ranked Shorts`)**
-  - Scores viral story arcs (`0–99 Virality Score`) with Active-Speaker 9:16 or Podcast Split Two-Up framing (`POST /api/clipper/analyze`)
-- **Additional Pages:** `/pricing`, `/tutorial`, `/blog`, `/blog/we-tried-5-ai-video-editors`, `/book-a-demo`, `/contact`, `/dashboard`, `/login`, `/signup`, `/forgot-password`, `/privacy`, `/terms`
+The browser test creates a synthetic video with audio, opens a sample reel, checks playback, invalid upload handling, quiet-audio detection, caption cuts, undo/redo, filter selection and SRT download, then inspects the exported WebM's audio, frames, dimensions and edited duration. Set `BASE_URL` if the server is not on port 3000. Without FFmpeg/FFprobe the media-content checks are skipped. These tests do not verify external services or all browser/codec combinations.

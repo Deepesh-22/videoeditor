@@ -1,18 +1,17 @@
-export type AspectRatioOption = "9:16" | "4:5" | "1:1" | "3:4" | "4:3" | "16:9";
-export type ResolutionOption = "720p" | "1080p" | "2K" | "4K";
-export type FpsOption = 24 | 25 | 30 | 60;
-export type DistortionMode = "off" | "flare" | "prism" | "bend";
+import { toEditedTime } from "./timeline";
+
+export type AspectRatioOption = "9:16" | "16:9";
+export type ResolutionOption = "720p" | "1080p" | "4K";
+export type FpsOption = 30 | 60;
 export type ColorGradePreset =
   | "neutral"
+  | "vibrant_reel"
   | "cinema_warm"
   | "crisp_contrast"
-  | "moody_teal"
-  | "editorial_mono"
-  | "vibrant_reel";
+  | "moody_teal";
 
 export type CaptionStyleId =
   | "hormozi_pop"
-  | "swiss_editorial"
   | "neon_karaoke"
   | "glass_pill"
   | "minimal_clean";
@@ -109,7 +108,8 @@ export interface ProjectSpec {
   id: string;
   title: string;
   creatorName: string;
-  mode: "raw_edit" | "launch_video" | "clipper_short";
+  displayDuration?: string;
+  mode: "raw_edit" | "launch_video";
   durationSec: number;
   aspectRatio: AspectRatioOption;
   resolution: ResolutionOption;
@@ -121,6 +121,7 @@ export interface ProjectSpec {
   sourceMedia: {
     kind: "procedural_reel" | "uploaded_video" | "launch_canvas";
     videoUrl?: string;
+    posterUrl?: string;
     fileName?: string;
     proceduralTheme: {
       bgPrimary: string;
@@ -147,8 +148,6 @@ export interface ProjectSpec {
   brollVisuals: BrollVisualLayer[];
   zoomKeyframes: ZoomKeyframe[];
   fx: {
-    distortion: DistortionMode;
-    distortionAmount: number;
     colorPreset: ColorGradePreset;
     contrast: number;
     saturation: number;
@@ -192,158 +191,10 @@ function buildWordsFromScript(
 
 export const SAMPLE_PROJECTS: ProjectSpec[] = [
   {
-    id: "elena-rostova-reel",
-    title: "Why Timeline Editing Is Dead in 2026",
+    id: "elena-rostova",
+    title: "How I Edit Short-Form Videos in One Prompt",
     creatorName: "Elena Rostova",
-    mode: "raw_edit",
-    durationSec: 20,
-    aspectRatio: "9:16",
-    resolution: "4K",
-    fps: 60,
-    exportFormat: "MP4",
-    silencesRemoved: true,
-    hookOptimized: true,
-    speakerLayout: "active_speaker",
-    sourceMedia: {
-      kind: "procedural_reel",
-      fileName: "elena_raw_4k_take03.mov",
-      proceduralTheme: {
-        bgPrimary: "#15131D",
-        bgSecondary: "#321C4A",
-        accent: "#A855F7",
-        subjectLabel: "Elena Rostova · Creative Director",
-        categoryTag: "ONE-PROMPT EDIT",
-      },
-      waveform: [
-        0.12, 0.82, 0.91, 0.76, 0.06, 0.04, 0.88, 0.95, 0.72, 0.68, 0.84, 0.05,
-        0.04, 0.92, 0.87, 0.79, 0.94, 0.81, 0.65, 0.08, 0.89, 0.96, 0.85, 0.74,
-        0.91, 0.78, 0.05, 0.86, 0.93, 0.88, 0.77, 0.64,
-      ],
-      detectedLanguage: "English (Auto)",
-    },
-    segments: [
-      { id: "seg-1", label: "Hook punchline", startSec: 0, endSec: 4.2, isSilence: false, kept: true },
-      { id: "seg-sil-1", label: "Breath / dead air", startSec: 4.2, endSec: 5.4, isSilence: true, kept: false },
-      { id: "seg-2", label: "The old timeline trap", startSec: 5.4, endSec: 10.6, isSilence: false, kept: true },
-      { id: "seg-sil-2", label: "Retake pause", startSec: 10.6, endSec: 11.7, isSilence: true, kept: false },
-      { id: "seg-3", label: "One prompt workflow", startSec: 11.7, endSec: 16.4, isSilence: false, kept: true },
-      { id: "seg-4", label: "4K export payoff", startSec: 16.4, endSec: 20.0, isSilence: false, kept: true },
-    ],
-    captions: {
-      enabled: true,
-      style: "hormozi_pop",
-      language: "English",
-      primaryColor: "#FFFFFF",
-      highlightColor: "#C084FC",
-      positionY: 74,
-      wordsPerLine: 3,
-      words: buildWordsFromScript([
-        {
-          text: "Stop dragging clips on a timeline for three hours.",
-          startSec: 0.1,
-          endSec: 4.1,
-          emph: ["Stop", "three", "hours"],
-        },
-        {
-          text: "Drop raw 4K footage and type one single prompt.",
-          startSec: 5.5,
-          endSec: 10.4,
-          emph: ["4K", "one", "prompt"],
-        },
-        {
-          text: "Silences cut, motion graphics built, captions locked in.",
-          startSec: 11.8,
-          endSec: 16.2,
-          emph: ["Silences", "motion", "locked"],
-        },
-        {
-          text: "Ready to ship in sixty seconds flat.",
-          startSec: 16.5,
-          endSec: 19.8,
-          emph: ["ship", "sixty"],
-        },
-      ]),
-    },
-    motionGraphics: [
-      {
-        id: "mg-1",
-        type: "HookHeadline",
-        title: "KILL THE TIMELINE",
-        subtitle: "03 HRS → 60 SEC",
-        badge: "HOOK · 98 SCORE",
-        accentColor: "#A855F7",
-        startSec: 0.1,
-        endSec: 3.6,
-      },
-      {
-        id: "mg-2",
-        type: "StatCounterCard",
-        title: "10× Faster",
-        subtitle: "Zero plugins · 90+ languages",
-        badge: "BENCHMARK",
-        accentColor: "#38BDF8",
-        startSec: 6.2,
-        endSec: 10.2,
-      },
-      {
-        id: "mg-3",
-        type: "ChecklistCard",
-        title: "Auto-Pass Complete",
-        subtitle: "Silences · Hooks · B-Roll · -14 LUFS",
-        badge: "4K READY",
-        accentColor: "#34D399",
-        startSec: 12.2,
-        endSec: 16.0,
-      },
-    ],
-    brollVisuals: [
-      {
-        id: "br-1",
-        title: "Motion Layers Visual",
-        prompt: "Editorial Swiss 3D glass motion cards floating over studio grid",
-        startSec: 7.4,
-        endSec: 9.8,
-        layout: "floating_card",
-        gradientFrom: "#4F46E5",
-        gradientTo: "#EC4899",
-        motif: "rings",
-      },
-      {
-        id: "br-2",
-        title: "4K Export Frame",
-        prompt: "Minimalist cinema color grade waveform and prism lens flare",
-        startSec: 16.8,
-        endSec: 19.4,
-        layout: "floating_card",
-        gradientFrom: "#0EA5E9",
-        gradientTo: "#8B5CF6",
-        motif: "prism",
-      },
-    ],
-    zoomKeyframes: [
-      { id: "zk-1", startSec: 0.0, endSec: 2.4, scale: 1.16, easing: "punch" },
-      { id: "zk-2", startSec: 11.8, endSec: 14.8, scale: 1.14, easing: "smooth" },
-    ],
-    fx: {
-      distortion: "off",
-      distortionAmount: 24,
-      colorPreset: "crisp_contrast",
-      contrast: 108,
-      saturation: 112,
-      warmth: 4,
-      vignette: 22,
-    },
-    audio: {
-      loudnormLufs: true,
-      musicTrack: "swiss_pulse",
-      musicVolume: 28,
-      sfxTransitions: true,
-    },
-  },
-  {
-    id: "marcus-vance-saas",
-    title: "How We Turned a Landing Page Into 400K Views",
-    creatorName: "Marcus Vance",
+    displayDuration: "0:42",
     mode: "raw_edit",
     durationSec: 18,
     aspectRatio: "9:16",
@@ -355,111 +206,115 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
-      fileName: "marcus_launch_breakdown.mp4",
+      posterUrl: "/reels/reel-creator.jpg",
+      fileName: "elena_rostova_raw_4k.mov",
       proceduralTheme: {
-        bgPrimary: "#0C141C",
-        bgSecondary: "#16354D",
-        accent: "#38BDF8",
-        subjectLabel: "Marcus Vance · Founder",
-        categoryTag: "GROWTH BREAKDOWN",
+        bgPrimary: "#0F0C1D",
+        bgSecondary: "#2B184E",
+        accent: "#A855F7",
+        subjectLabel: "Elena Rostova",
+        categoryTag: "EDITED WITH HEAVENCLIP",
       },
       waveform: [
-        0.75, 0.88, 0.92, 0.05, 0.81, 0.85, 0.9, 0.77, 0.62, 0.04, 0.94, 0.89,
-        0.84, 0.72, 0.91, 0.87, 0.06, 0.79, 0.95, 0.88, 0.83, 0.7, 0.86, 0.9,
+        0.18, 0.85, 0.92, 0.78, 0.06, 0.05, 0.89, 0.95, 0.74, 0.82, 0.05, 0.91,
+        0.87, 0.79, 0.94, 0.81, 0.68, 0.92,
       ],
-      detectedLanguage: "English (Auto)",
+      detectedLanguage: "English",
     },
     segments: [
-      { id: "m-1", label: "400K views hook", startSec: 0, endSec: 5.5, isSilence: false, kept: true },
-      { id: "m-s1", label: "Silence gap", startSec: 5.5, endSec: 6.4, isSilence: true, kept: false },
-      { id: "m-2", label: "Paste URL secret", startSec: 6.4, endSec: 12.5, isSilence: false, kept: true },
-      { id: "m-3", label: "Ship everywhere", startSec: 12.5, endSec: 18.0, isSilence: false, kept: true },
+      { id: "s1", label: "Hook", startSec: 0, endSec: 4.5, isSilence: false, kept: true },
+      { id: "s-gap1", label: "Silence", startSec: 4.5, endSec: 5.5, isSilence: true, kept: false },
+      { id: "s2", label: "Motion graphics", startSec: 5.5, endSec: 11.5, isSilence: false, kept: true },
+      { id: "s-gap2", label: "Pause", startSec: 11.5, endSec: 12.3, isSilence: true, kept: false },
+      { id: "s3", label: "4K Export", startSec: 12.3, endSec: 18, isSilence: false, kept: true },
     ],
     captions: {
       enabled: true,
-      style: "swiss_editorial",
+      style: "hormozi_pop",
       language: "English",
       primaryColor: "#FFFFFF",
-      highlightColor: "#38BDF8",
-      positionY: 75,
+      highlightColor: "#FACC15",
+      positionY: 74,
       wordsPerLine: 3,
       words: buildWordsFromScript([
         {
-          text: "Our product launch video hit four hundred thousand views.",
+          text: "Stop spending three hours cutting every single pause.",
           startSec: 0.2,
-          endSec: 5.2,
-          emph: ["launch", "four", "hundred"],
+          endSec: 4.4,
+          emph: ["three", "hours"],
         },
         {
-          text: "We didn't hire an agency — we pasted our URL.",
-          startSec: 6.5,
-          endSec: 12.2,
-          emph: ["agency", "URL"],
+          text: "Drop your raw clip and type one simple prompt.",
+          startSec: 5.6,
+          endSec: 11.2,
+          emph: ["one", "prompt"],
         },
         {
-          text: "Brand colors, fonts, and motion synced in two minutes.",
-          startSec: 12.6,
+          text: "Captions, motion graphics, and AI visuals — ready in 4K.",
+          startSec: 12.4,
           endSec: 17.8,
-          emph: ["colors", "motion", "two"],
+          emph: ["Captions", "4K"],
         },
       ]),
     },
     motionGraphics: [
       {
-        id: "mg-m1",
-        type: "StatCounterCard",
-        title: "412,800 Views",
-        subtitle: "Launch Day Reach · $5 Video",
-        badge: "CASE STUDY",
-        accentColor: "#38BDF8",
-        startSec: 0.4,
-        endSec: 4.8,
+        id: "mg-1",
+        type: "HookHeadline",
+        title: "ONE PROMPT = FULL EDIT",
+        subtitle: "Silences removed · Captions & visuals synced",
+        badge: "HOOK",
+        accentColor: "#A855F7",
+        startSec: 0.3,
+        endSec: 4.2,
       },
       {
-        id: "mg-m2",
-        type: "ComparisonPill",
-        title: "$4,000 Agency vs $5 Link",
-        subtitle: "Zero After Effects · Instant Brand Kit",
-        badge: "ROI",
-        accentColor: "#F59E0B",
-        startSec: 6.8,
-        endSec: 11.8,
+        id: "mg-2",
+        type: "StatCounterCard",
+        title: "10× Faster Editing",
+        subtitle: "No timeline dragging or extra plugins",
+        badge: "RESULTS",
+        accentColor: "#34D399",
+        startSec: 6.2,
+        endSec: 10.8,
       },
     ],
     brollVisuals: [
       {
-        id: "br-m1",
-        title: "Brand Palette Extraction",
-        prompt: "Clean UI browser frame extracting hex swatches and typography",
-        startSec: 13.0,
-        endSec: 17.0,
+        id: "br-1",
+        title: "AI Visual B-Roll",
+        prompt: "High-impact vertical visual cutaway",
+        startSec: 12.8,
+        endSec: 16.4,
         layout: "floating_card",
-        gradientFrom: "#0284C7",
-        gradientTo: "#22D3EE",
-        motif: "grid",
+        gradientFrom: "#7C3AED",
+        gradientTo: "#2563EB",
+        motif: "editorial",
       },
     ],
-    zoomKeyframes: [{ id: "zm-1", startSec: 0.2, endSec: 3.0, scale: 1.15, easing: "punch" }],
+    zoomKeyframes: [
+      { id: "z1", startSec: 0.2, endSec: 2.6, scale: 1.14, easing: "punch" },
+      { id: "z2", startSec: 6.0, endSec: 9.2, scale: 1.12, easing: "smooth" },
+    ],
     fx: {
-      distortion: "flare",
-      distortionAmount: 18,
-      colorPreset: "moody_teal",
-      contrast: 106,
-      saturation: 108,
-      warmth: -4,
-      vignette: 18,
+      colorPreset: "vibrant_reel",
+      contrast: 108,
+      saturation: 116,
+      warmth: 4,
+      vignette: 16,
     },
     audio: {
       loudnormLufs: true,
-      musicTrack: "kinetic_drums",
-      musicVolume: 24,
+      musicTrack: "swiss_pulse",
+      musicVolume: 22,
       sfxTransitions: true,
     },
   },
   {
-    id: "sarah-hinglish-creator",
-    title: "Hinglish Creator Workflow — 90+ Languages Auto",
-    creatorName: "Sarah & Aarav Studio",
+    id: "marcus-vance",
+    title: "3 Retention Hooks That Doubled Our Views",
+    creatorName: "Marcus Vance",
+    displayDuration: "0:38",
     mode: "raw_edit",
     durationSec: 16,
     aspectRatio: "9:16",
@@ -471,32 +326,211 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
     speakerLayout: "active_speaker",
     sourceMedia: {
       kind: "procedural_reel",
-      fileName: "aarav_hinglish_reel_raw.mp4",
+      posterUrl: "/reels/reel-founder.jpg",
+      fileName: "marcus_vance_hooks.mp4",
       proceduralTheme: {
-        bgPrimary: "#1B120C",
-        bgSecondary: "#432010",
-        accent: "#FB923C",
-        subjectLabel: "Aarav & Sarah · Creator Lab",
-        categoryTag: "90+ LANG AUTO",
+        bgPrimary: "#0A141E",
+        bgSecondary: "#123452",
+        accent: "#38BDF8",
+        subjectLabel: "Marcus Vance",
+        categoryTag: "HOOKS + MOTION",
       },
       waveform: [
-        0.65, 0.91, 0.84, 0.77, 0.05, 0.88, 0.93, 0.82, 0.79, 0.04, 0.9, 0.86,
-        0.95, 0.74, 0.81, 0.89,
+        0.78, 0.92, 0.84, 0.65, 0.05, 0.88, 0.94, 0.79, 0.86, 0.04, 0.91, 0.85,
+        0.77, 0.93, 0.82, 0.74,
       ],
-      detectedLanguage: "Hinglish / Hindi (Auto)",
+      detectedLanguage: "English",
     },
     segments: [
-      { id: "h-1", label: "Hinglish intro hook", startSec: 0, endSec: 5.2, isSilence: false, kept: true },
-      { id: "h-s1", label: "Pause", startSec: 5.2, endSec: 6.0, isSilence: true, kept: false },
-      { id: "h-2", label: "Auto language sync", startSec: 6.0, endSec: 11.2, isSilence: false, kept: true },
-      { id: "h-3", label: "Export CTA", startSec: 11.2, endSec: 16.0, isSilence: false, kept: true },
+      { id: "m1", label: "Opening hook", startSec: 0, endSec: 5.0, isSilence: false, kept: true },
+      { id: "m-s1", label: "Silence", startSec: 5.0, endSec: 5.8, isSilence: true, kept: false },
+      { id: "m2", label: "Breakdown", startSec: 5.8, endSec: 16, isSilence: false, kept: true },
     ],
     captions: {
       enabled: true,
       style: "neon_karaoke",
+      language: "English",
+      primaryColor: "#FFFFFF",
+      highlightColor: "#38BDF8",
+      positionY: 74,
+      wordsPerLine: 3,
+      words: buildWordsFromScript([
+        {
+          text: "First three seconds decide if viewers stay or scroll.",
+          startSec: 0.2,
+          endSec: 4.8,
+          emph: ["three", "seconds"],
+        },
+        {
+          text: "HeavenClip finds your strongest hook and adds motion callouts.",
+          startSec: 5.9,
+          endSec: 11.2,
+          emph: ["strongest", "hook"],
+        },
+        {
+          text: "Same raw footage, completely new retention curve.",
+          startSec: 11.4,
+          endSec: 15.6,
+          emph: ["retention"],
+        },
+      ]),
+    },
+    motionGraphics: [
+      {
+        id: "mg-m1",
+        type: "StatCounterCard",
+        title: "+214% Watch Time",
+        subtitle: "Auto hook + beat-synced zooms",
+        badge: "GROWTH",
+        accentColor: "#38BDF8",
+        startSec: 6.0,
+        endSec: 10.6,
+      },
+    ],
+    brollVisuals: [],
+    zoomKeyframes: [{ id: "zm-1", startSec: 0.2, endSec: 3.0, scale: 1.15, easing: "punch" }],
+    fx: {
+      colorPreset: "moody_teal",
+      contrast: 106,
+      saturation: 110,
+      warmth: -6,
+      vignette: 18,
+    },
+    audio: {
+      loudnormLufs: true,
+      musicTrack: "kinetic_drums",
+      musicVolume: 24,
+      sfxTransitions: true,
+    },
+  },
+  {
+    id: "julian-sterling",
+    title: "Founder Product Update in 60 Seconds",
+    creatorName: "Julian Sterling",
+    displayDuration: "0:28",
+    mode: "raw_edit",
+    durationSec: 15,
+    aspectRatio: "9:16",
+    resolution: "4K",
+    fps: 60,
+    exportFormat: "MP4",
+    silencesRemoved: true,
+    hookOptimized: true,
+    speakerLayout: "active_speaker",
+    sourceMedia: {
+      kind: "procedural_reel",
+      posterUrl: "/reels/reel-storyteller.jpg",
+      fileName: "julian_founder_reel.mov",
+      proceduralTheme: {
+        bgPrimary: "#0E1714",
+        bgSecondary: "#134E3A",
+        accent: "#34D399",
+        subjectLabel: "Julian Sterling",
+        categoryTag: "FOUNDER REEL",
+      },
+      waveform: [
+        0.72, 0.89, 0.93, 0.78, 0.05, 0.86, 0.91, 0.84, 0.79, 0.88, 0.94, 0.76,
+      ],
+      detectedLanguage: "English",
+    },
+    segments: [
+      { id: "j1", label: "Intro", startSec: 0, endSec: 6.5, isSilence: false, kept: true },
+      { id: "j-s1", label: "Dead air", startSec: 6.5, endSec: 7.3, isSilence: true, kept: false },
+      { id: "j2", label: "Takeaway", startSec: 7.3, endSec: 15, isSilence: false, kept: true },
+    ],
+    captions: {
+      enabled: true,
+      style: "glass_pill",
+      language: "English",
+      primaryColor: "#FFFFFF",
+      highlightColor: "#34D399",
+      positionY: 74,
+      wordsPerLine: 3,
+      words: buildWordsFromScript([
+        {
+          text: "No plugins, no complex timelines, just clean storytelling.",
+          startSec: 0.2,
+          endSec: 6.2,
+          emph: ["clean", "storytelling"],
+        },
+        {
+          text: "Describe any tweak in plain English and export in 4K.",
+          startSec: 7.4,
+          endSec: 14.6,
+          emph: ["plain", "4K"],
+        },
+      ]),
+    },
+    motionGraphics: [
+      {
+        id: "mg-j1",
+        type: "ChecklistCard",
+        title: "Zero Setup Required",
+        subtitle: "Captions · Motion · AI Visuals in one place",
+        badge: "CLEAN",
+        accentColor: "#34D399",
+        startSec: 1.0,
+        endSec: 5.8,
+      },
+    ],
+    brollVisuals: [],
+    zoomKeyframes: [{ id: "zj-1", startSec: 7.4, endSec: 10.2, scale: 1.13, easing: "smooth" }],
+    fx: {
+      colorPreset: "crisp_contrast",
+      contrast: 110,
+      saturation: 108,
+      warmth: 0,
+      vignette: 14,
+    },
+    audio: {
+      loudnormLufs: true,
+      musicTrack: "clean_minimal",
+      musicVolume: 20,
+      sfxTransitions: true,
+    },
+  },
+  {
+    id: "sarah-jenkins",
+    title: "90+ Languages Auto-Detected (Hinglish & Global)",
+    creatorName: "Sarah Jenkins",
+    displayDuration: "0:45",
+    mode: "raw_edit",
+    durationSec: 16,
+    aspectRatio: "9:16",
+    resolution: "4K",
+    fps: 60,
+    exportFormat: "MP4",
+    silencesRemoved: true,
+    hookOptimized: true,
+    speakerLayout: "active_speaker",
+    sourceMedia: {
+      kind: "procedural_reel",
+      posterUrl: "/reels/reel-realestate.jpg",
+      fileName: "sarah_jenkins_creator.mp4",
+      proceduralTheme: {
+        bgPrimary: "#1B1117",
+        bgSecondary: "#4C1D3D",
+        accent: "#F472B6",
+        subjectLabel: "Sarah Jenkins",
+        categoryTag: "90+ LANGUAGES",
+      },
+      waveform: [
+        0.68, 0.91, 0.85, 0.77, 0.05, 0.88, 0.93, 0.82, 0.79, 0.04, 0.9, 0.86,
+        0.95, 0.74,
+      ],
+      detectedLanguage: "Hinglish (Auto)",
+    },
+    segments: [
+      { id: "sj-1", label: "Hook", startSec: 0, endSec: 5.2, isSilence: false, kept: true },
+      { id: "sj-s1", label: "Pause", startSec: 5.2, endSec: 6.0, isSilence: true, kept: false },
+      { id: "sj-2", label: "Language sync", startSec: 6.0, endSec: 16.0, isSilence: false, kept: true },
+    ],
+    captions: {
+      enabled: true,
+      style: "hormozi_pop",
       language: "Hinglish",
       primaryColor: "#FFFFFF",
-      highlightColor: "#FACC15",
+      highlightColor: "#F472B6",
       positionY: 74,
       wordsPerLine: 3,
       words: buildWordsFromScript([
@@ -507,41 +541,39 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
           emph: ["manually", "captions"],
         },
         {
-          text: "Bas ek prompt likho — Hinglish captions auto detect hote hain!",
+          text: "Bas ek prompt likho — 90+ languages auto detect hoti hain!",
           startSec: 6.1,
-          endSec: 11.0,
-          emph: ["ek", "prompt", "Hinglish"],
+          endSec: 11.2,
+          emph: ["ek", "prompt"],
         },
         {
-          text: "Motion graphics aur 4K colour grade ek click mein ready.",
-          startSec: 11.3,
+          text: "Motion graphics aur 4K export ekdum ready.",
+          startSec: 11.4,
           endSec: 15.8,
-          emph: ["Motion", "4K", "ready"],
+          emph: ["Motion", "4K"],
         },
       ]),
     },
     motionGraphics: [
       {
-        id: "mg-h1",
+        id: "mg-sj1",
         type: "KineticCallout",
-        title: "90+ LANGUAGES",
-        subtitle: "English · Hinglish · हिन्दी · Español · العربية",
-        badge: "ZERO SETUP",
-        accentColor: "#FB923C",
+        title: "90+ LANGUAGES AUTO",
+        subtitle: "English · Hinglish · Hindi · Spanish · Arabic",
+        badge: "AUTO",
+        accentColor: "#F472B6",
         startSec: 6.1,
         endSec: 10.8,
       },
     ],
     brollVisuals: [],
-    zoomKeyframes: [{ id: "zh-1", startSec: 6.1, endSec: 8.8, scale: 1.18, easing: "punch" }],
+    zoomKeyframes: [{ id: "zsj-1", startSec: 6.1, endSec: 8.8, scale: 1.15, easing: "punch" }],
     fx: {
-      distortion: "off",
-      distortionAmount: 0,
       colorPreset: "cinema_warm",
-      contrast: 105,
+      contrast: 106,
       saturation: 114,
-      warmth: 12,
-      vignette: 20,
+      warmth: 10,
+      vignette: 18,
     },
     audio: {
       loudnormLufs: true,
@@ -550,38 +582,217 @@ export const SAMPLE_PROJECTS: ProjectSpec[] = [
       sfxTransitions: true,
     },
   },
+  {
+    id: "aerolens-films",
+    title: "Cinema B-Roll & Color Grading in Seconds",
+    creatorName: "AeroLens Films",
+    displayDuration: "0:31",
+    mode: "raw_edit",
+    durationSec: 16,
+    aspectRatio: "9:16",
+    resolution: "4K",
+    fps: 60,
+    exportFormat: "MP4",
+    silencesRemoved: true,
+    hookOptimized: true,
+    speakerLayout: "active_speaker",
+    sourceMedia: {
+      kind: "procedural_reel",
+      posterUrl: "/reels/reel-filmmaker.jpg",
+      fileName: "aerolens_4k_reel.mov",
+      proceduralTheme: {
+        bgPrimary: "#18130B",
+        bgSecondary: "#462B0E",
+        accent: "#F59E0B",
+        subjectLabel: "AeroLens Films",
+        categoryTag: "CINEMA GRADE",
+      },
+      waveform: [
+        0.74, 0.88, 0.95, 0.81, 0.05, 0.91, 0.86, 0.78, 0.93, 0.84, 0.72, 0.89,
+      ],
+      detectedLanguage: "English",
+    },
+    segments: [
+      { id: "a1", label: "Visual hook", startSec: 0, endSec: 7.0, isSilence: false, kept: true },
+      { id: "a-s1", label: "Silence", startSec: 7.0, endSec: 7.8, isSilence: true, kept: false },
+      { id: "a2", label: "Color finish", startSec: 7.8, endSec: 16.0, isSilence: false, kept: true },
+    ],
+    captions: {
+      enabled: true,
+      style: "minimal_clean",
+      language: "English",
+      primaryColor: "#FFFFFF",
+      highlightColor: "#FBBF24",
+      positionY: 75,
+      wordsPerLine: 3,
+      words: buildWordsFromScript([
+        {
+          text: "Your camera footage deserves a distinctive professional finish.",
+          startSec: 0.3,
+          endSec: 6.8,
+          emph: ["distinctive", "finish"],
+        },
+        {
+          text: "AI visuals and warm cinema grading shaped around your style.",
+          startSec: 7.9,
+          endSec: 15.6,
+          emph: ["cinema", "style"],
+        },
+      ]),
+    },
+    motionGraphics: [
+      {
+        id: "mg-a1",
+        type: "HookHeadline",
+        title: "4K CINEMA FINISH",
+        subtitle: "AI Visuals + Color Grading",
+        badge: "STUDIO",
+        accentColor: "#F59E0B",
+        startSec: 0.4,
+        endSec: 4.6,
+      },
+    ],
+    brollVisuals: [
+      {
+        id: "br-a1",
+        title: "Golden Hour Visual Cutaway",
+        prompt: "Warm cinema lighting cutaway",
+        startSec: 8.4,
+        endSec: 12.6,
+        layout: "floating_card",
+        gradientFrom: "#D97706",
+        gradientTo: "#7C2D12",
+        motif: "editorial",
+      },
+    ],
+    zoomKeyframes: [{ id: "za-1", startSec: 0.3, endSec: 3.2, scale: 1.12, easing: "smooth" }],
+    fx: {
+      colorPreset: "cinema_warm",
+      contrast: 110,
+      saturation: 112,
+      warmth: 14,
+      vignette: 20,
+    },
+    audio: {
+      loudnormLufs: true,
+      musicTrack: "velvet_synth",
+      musicVolume: 24,
+      sfxTransitions: true,
+    },
+  },
+  {
+    id: "dr-armen-clinic",
+    title: "Clinic Patient Education Reel",
+    creatorName: "Dr. Armen K.",
+    displayDuration: "0:36",
+    mode: "raw_edit",
+    durationSec: 16,
+    aspectRatio: "9:16",
+    resolution: "4K",
+    fps: 60,
+    exportFormat: "MP4",
+    silencesRemoved: true,
+    hookOptimized: true,
+    speakerLayout: "active_speaker",
+    sourceMedia: {
+      kind: "procedural_reel",
+      posterUrl: "/reels/reel-doctor.jpg",
+      fileName: "clinic_explanation_4k.mov",
+      proceduralTheme: {
+        bgPrimary: "#0A1220",
+        bgSecondary: "#1D4ED8",
+        accent: "#3B82F6",
+        subjectLabel: "Dr. Armen K.",
+        categoryTag: "MEDICAL REEL",
+      },
+      waveform: [
+        0.72, 0.88, 0.94, 0.81, 0.05, 0.89, 0.92, 0.76, 0.85, 0.91, 0.79, 0.88,
+      ],
+      detectedLanguage: "English",
+    },
+    segments: [
+      { id: "dr-1", label: "Hook", startSec: 0, endSec: 6.2, isSilence: false, kept: true },
+      { id: "dr-s1", label: "Pause", startSec: 6.2, endSec: 7.0, isSilence: true, kept: false },
+      { id: "dr-2", label: "Explanation", startSec: 7.0, endSec: 16.0, isSilence: false, kept: true },
+    ],
+    captions: {
+      enabled: true,
+      style: "hormozi_pop",
+      language: "English",
+      primaryColor: "#FFFFFF",
+      highlightColor: "#2563EB",
+      positionY: 72,
+      wordsPerLine: 2,
+      words: buildWordsFromScript([
+        {
+          text: "Put every application together in one clear step.",
+          startSec: 0.2,
+          endSec: 6.0,
+          emph: ["application", "together"],
+        },
+        {
+          text: "Your patients understand faster with clean visual captions.",
+          startSec: 7.1,
+          endSec: 15.6,
+          emph: ["faster", "captions"],
+        },
+      ]),
+    },
+    motionGraphics: [
+      {
+        id: "mg-dr1",
+        type: "KineticCallout",
+        title: "STEP-BY-STEP PROTOCOL",
+        subtitle: "Auto silences cut · Bold medical captions",
+        badge: "CLINIC",
+        accentColor: "#2563EB",
+        startSec: 7.2,
+        endSec: 12.4,
+      },
+    ],
+    brollVisuals: [],
+    zoomKeyframes: [{ id: "zdr-1", startSec: 0.2, endSec: 3.0, scale: 1.12, easing: "punch" }],
+    fx: {
+      colorPreset: "crisp_contrast",
+      contrast: 108,
+      saturation: 108,
+      warmth: 2,
+      vignette: 14,
+    },
+    audio: {
+      loudnormLufs: true,
+      musicTrack: "clean_minimal",
+      musicVolume: 18,
+      sfxTransitions: true,
+    },
+  },
 ];
 
 export const MULTILINGUAL_SAMPLE_LINES: Record<string, string[]> = {
   English: [
-    "Stop dragging clips on a timeline for three hours.",
-    "Drop raw 4K footage and type one single prompt.",
-    "Silences cut, motion graphics built, captions locked in.",
-    "Ready to ship in sixty seconds flat.",
+    "Stop spending three hours cutting every single pause.",
+    "Drop your raw clip and type one simple prompt.",
+    "Captions, motion graphics, and AI visuals — ready in 4K.",
   ],
   Hinglish: [
-    "Teen ghante timeline pe clips drag karna band karo.",
-    "Raw 4K video drop karo aur bas ek prompt likho.",
-    "Silences gayab, motion graphics aur captions ekdum sync.",
-    "Sirf 60 seconds mein 4K Reel export ready!",
+    "Abhi bhi manually captions aur cuts laga rahe ho?",
+    "Bas ek prompt likho — Hinglish captions auto detect hote hain!",
+    "Motion graphics aur 4K video ek click mein ready.",
   ],
   "Hindi (हिन्दी)": [
-    "तीन घंटे टाइमलाइन पर क्लिप्स ड्रैग करना बंद करें।",
-    "अपना 4K वीडियो अपलोड करें और बस एक प्रॉम्प्ट लिखें।",
-    "साइलेंस कट, मोशन ग्राफ़िक्स और कैप्शन अपने आप तैयार।",
-    "सिर्फ़ साठ सेकंड में शानदार शॉर्ट्स एक्सपोर्ट करें।",
+    "घंटों टाइमलाइन पर क्लिप्स काटना अब बंद करें।",
+    "अपना वीडियो अपलोड करें और बस एक प्रॉम्प्ट लिखें।",
+    "कैप्शन, मोशन ग्राफ़िक्स और 4K वीडियो तुरंत तैयार।",
   ],
   Español: [
-    "Deja de arrastrar clips en una línea de tiempo por horas.",
-    "Sube tu video en 4K y escribe un solo comando.",
-    "Silencios cortados, gráficos animados y subtítulos listos.",
-    "Listo para publicar en sesenta segundos.",
+    "Deja de cortar silencios a mano durante horas.",
+    "Sube tu video y describe la edición en una frase.",
+    "Subtítulos dinámicos y gráficos listos para publicar.",
   ],
   Français: [
-    "Arrêtez de couper vos plans à la main pendant trois heures.",
-    "Déposez votre rush 4K et décrivez le montage en une phrase.",
-    "Silences supprimés, motion design et sous-titres synchronisés.",
-    "Prêt à exporter en soixante secondes.",
+    "Ne passez plus des heures à monter vos vidéos.",
+    "Importez votre clip et décrivez le style souhaité.",
+    "Sous-titres, motion design et export 4K automatiques.",
   ],
 };
 
@@ -597,7 +808,7 @@ export function applyLanguageSampleToSpec(spec: ProjectSpec, language: string): 
   const words = buildWordsFromScript(
     lines.map((text, idx) => ({
       text,
-      startSec: Number((idx * segSpan + 0.15).toFixed(2)),
+      startSec: Number((idx * segSpan + 0.2).toFixed(2)),
       endSec: Number(((idx + 1) * segSpan - 0.2).toFixed(2)),
       emph: text.split(" ").filter((w) => w.length > 5).slice(0, 2),
     }))
@@ -606,7 +817,7 @@ export function applyLanguageSampleToSpec(spec: ProjectSpec, language: string): 
     ...spec,
     sourceMedia: {
       ...spec.sourceMedia,
-      detectedLanguage: `${language} (Auto)`,
+      detectedLanguage: language,
     },
     captions: {
       ...spec.captions,
@@ -636,8 +847,8 @@ export function exportSpecToSrt(spec: ProjectSpec): string {
   for (let i = 0; i < activeWords.length; i += groupSize) {
     const chunk = activeWords.slice(i, i + groupSize);
     if (!chunk.length) continue;
-    const start = toSrtTime(chunk[0].startSec);
-    const end = toSrtTime(chunk[chunk.length - 1].endSec);
+    const start = toSrtTime(toEditedTime(spec, chunk[0].startSec));
+    const end = toSrtTime(toEditedTime(spec, chunk[chunk.length - 1].endSec));
     const text = chunk.map((w) => w.text).join(" ");
     blocks.push(`${index++}\n${start} --> ${end}\n${text}\n`);
   }
